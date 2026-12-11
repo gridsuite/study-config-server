@@ -6,6 +6,9 @@ spring:
       preferred-json-mapper: jackson2
 
 powsybl-ws:
+  autoconfigure:
+    authorization-system:
+      enable: true
   database:
     name: studyconfig
 
