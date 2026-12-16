@@ -2,9 +2,6 @@ server:
   port: 5035
 
 powsybl-ws:
-  autoconfigure:
-    authorization-system:
-      directory-server-base-uri: http://localhost:5026
   database:
     host: localhost
 
@@ -12,3 +9,5 @@ gridsuite:
   services:
     single-line-diagram-server:
       base-uri: http://localhost:5005
+    directory-server:
+      base-uri: http://localhost:5026
