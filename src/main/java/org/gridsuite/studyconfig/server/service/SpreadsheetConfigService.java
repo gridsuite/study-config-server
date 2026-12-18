@@ -27,7 +27,8 @@ import java.io.InputStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.SPREADSHEET_CONFIG_NOT_FOUND_IN_COLLECTION;
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND;
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.FAIL_TO_READ_CONFIG;
 
 /**
  * @author Achour BERRAHMA <achour.berrahma at rte-france.com>
@@ -283,13 +284,14 @@ public class SpreadsheetConfigService {
     }
 
     private StudyConfigServerException spreadSheetColumnNotFound(UUID columnId) {
-        return new StudyConfigServerException(StudyConfigBusinessErrorCode.SPREADSHEET_COLUMN_NOT_FOUND,
-                String.format("SpreadsheetColumn not found with id: %s", columnId), Map.of("columnId", columnId));
+        return new StudyConfigServerException(StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND,
+                String.format("SpreadsheetColumn not found with id: %s", columnId), Map.of("columnId", columnId, "element", "spreedSheet column"));
     }
 
     private StudyConfigServerException spreadSheetConfigNotFound(UUID spreadsheetConfigId) {
-        return new StudyConfigServerException(StudyConfigBusinessErrorCode.SPREADSHEET_CONFIG_COLLECTION_NOT_FOUND,
-                String.format("SpreadsheetConfigCollection not found with id: %s", spreadsheetConfigId), Map.of("spreadsheetConfigId", spreadsheetConfigId));
+        return new StudyConfigServerException(StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND,
+                String.format("SpreadsheetConfigCollection not found with id: %s", spreadsheetConfigId),
+                Map.of("elementId", spreadsheetConfigId, "element", "Spreadsheet Config"));
     }
 
     @Transactional(readOnly = true)
@@ -461,7 +463,9 @@ public class SpreadsheetConfigService {
             SpreadsheetConfigCollectionInfos defaultCollection = readDefaultSpreadsheetConfigCollection();
             return createSpreadsheetConfigCollection(defaultCollection);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to read default spreadsheet config collection", e);
+            throw new StudyConfigServerException(FAIL_TO_READ_CONFIG,
+                    String.format("Failed to read default spreadsheet config collection with message %s", e.getMessage()),
+                    Map.of("message", e.getMessage(), "type", "spreadsheet")); // 500 Internal Server Error
         }
     }
 
@@ -483,7 +487,9 @@ public class SpreadsheetConfigService {
 
         boolean removed = collection.getSpreadsheetConfigs().removeIf(config -> config.getId().equals(configId));
         if (!removed) {
-            throw new StudyConfigServerException(SPREADSHEET_CONFIG_NOT_FOUND_IN_COLLECTION);
+            throw new StudyConfigServerException(ELEMENT_NOT_FOUND,
+                    String.format("Spreadsheet configuration %s not found in collection", configId),
+                    Map.of("elementId", configId, "element", "Spreadsheet configuration"));
         }
         spreadsheetConfigCollectionRepository.save(collection);
     }

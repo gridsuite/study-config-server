@@ -20,11 +20,16 @@ import org.gridsuite.studyconfig.server.entities.diagramgridlayout.diagramlayout
 import org.gridsuite.studyconfig.server.entities.diagramgridlayout.diagramlayout.NetworkAreaDiagramLayoutEntity;
 import org.gridsuite.studyconfig.server.entities.diagramgridlayout.diagramlayout.SubstationDiagramLayoutEntity;
 import org.gridsuite.studyconfig.server.entities.diagramgridlayout.diagramlayout.VoltageLevelLayoutEntity;
+import org.gridsuite.studyconfig.server.error.StudyConfigServerException;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.UNKNOWN_DIAGRAM_LAYOUT_DTO;
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.UNKNOWN_DIAGRAM_LAYOUT_ENTITY;
 
 public final class DiagramGridLayoutMapper {
 
@@ -72,7 +77,8 @@ public final class DiagramGridLayoutMapper {
                     .diagramPositions(convertDiagramPositionsMap(m.getDiagramPositions(), DiagramGridLayoutMapper::toDiagramPositionEntity))
                     .build();
             case null -> null;
-            default -> throw new IllegalArgumentException("Unknown diagram layout DTO type: " + dto.getClass());
+            default -> throw new StudyConfigServerException(UNKNOWN_DIAGRAM_LAYOUT_DTO, "Unknown diagram layout DTO type: " + dto.getClass(),
+                    Map.of("dtoType", dto.getClass().getName()));
         };
     }
 
@@ -101,7 +107,8 @@ public final class DiagramGridLayoutMapper {
                     .diagramPositions(convertDiagramPositionsMap(m.getDiagramPositions(), DiagramGridLayoutMapper::toDiagramPositionDto))
                     .build();
             case null -> null;
-            default -> throw new IllegalArgumentException("Unknown diagram layout entity type: " + entity.getClass());
+            default -> throw new StudyConfigServerException(UNKNOWN_DIAGRAM_LAYOUT_ENTITY, "Unknown diagram layout entity type: " + entity.getClass(),
+                    Map.of("entityType", entity.getClass().getName()));
         };
     }
 

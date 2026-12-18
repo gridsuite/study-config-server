@@ -34,9 +34,7 @@ public class StudyConfigExceptionHandler extends AbstractBusinessExceptionHandle
     @Override
     protected HttpStatus mapStatus(StudyConfigBusinessErrorCode modificationBusinessErrorCode) {
         return switch (modificationBusinessErrorCode) {
-            case NETWORK_VISUALIZATION_PARAM_NOT_FOUND, PANEL_NOT_FOUND, SPREADSHEET_CONFIG_COLLECTION_NOT_FOUND,
-                 SPREADSHEET_COLUMN_NOT_FOUND, WORKSPACES_CONFIG_NOT_FOUND, WORKSPACES_NOT_FOUND,
-                 SPREADSHEET_CONFIG_NOT_FOUND_IN_COLLECTION -> HttpStatus.NOT_FOUND;
+            case ELEMENT_NOT_FOUND -> HttpStatus.NOT_FOUND;
             default -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
     }
