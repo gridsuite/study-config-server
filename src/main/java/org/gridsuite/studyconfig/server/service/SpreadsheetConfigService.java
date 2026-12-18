@@ -465,7 +465,7 @@ public class SpreadsheetConfigService {
         } catch (IOException e) {
             throw new StudyConfigServerException(FAIL_TO_READ_CONFIG,
                     String.format("Failed to read default spreadsheet config collection with message %s", e.getMessage()),
-                    Map.of("message", e.getMessage(), "type", "spreadsheet")); // 500 Internal Server Error
+                    Map.of("message", e.getMessage(), "type", "spreadsheet"));
         }
     }
 

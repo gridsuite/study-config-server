@@ -16,8 +16,7 @@ public enum StudyConfigBusinessErrorCode implements BusinessErrorCode {
     WRONG_SPREADSHEET_CONFIG_ORDER("studyConfig.wrongSpreadsheetConfigOrder", "New order must contain exactly the same configs as the collection"),
     FAIL_TO_READ_CONFIG("studyConfig.failToReadConfig", "fail to read config file of %s with error %s"),
     PANEL_IS_NOT_NAD_PANEL("studyConfig.panelIsNoTNadPanel", "Panel is not a NAD panel: %s"),
-    UNKNOWN_DIAGRAM_LAYOUT_DTO("studyConfig.unknownDiagramLayoutDto", "Unknown diagram layout DTO type: %s"),
-    UNKNOWN_DIAGRAM_LAYOUT_ENTITY("studyConfig.unknownDiagramLayoutEntity", "Unknown diagram layout entity type: %s");
+    UNKNOWN_DIAGRAM_LAYOUT("studyConfig.unknownDiagramLayout", "Unknown diagram layout DTO type: %s");
 
     private final String value;
 

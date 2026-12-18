@@ -192,7 +192,7 @@ public class WorkspacesConfigService {
                     Map.of("elementId", panelId, "element", "Panel")));
         if (!panel.isNad()) {
             throw new StudyConfigServerException(PANEL_IS_NOT_NAD_PANEL,
-                    String.format("Panel is not a NAD panel: %s", panelId), Map.of("panelId", panelId)); // bad request
+                    String.format("Panel is not a NAD panel: %s", panelId), Map.of("panelId", panelId));
         }
         return (NADPanelEntity) panel;
     }

@@ -28,8 +28,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.UNKNOWN_DIAGRAM_LAYOUT_DTO;
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.UNKNOWN_DIAGRAM_LAYOUT_ENTITY;
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.UNKNOWN_DIAGRAM_LAYOUT;
 
 public final class DiagramGridLayoutMapper {
 
@@ -77,8 +76,8 @@ public final class DiagramGridLayoutMapper {
                     .diagramPositions(convertDiagramPositionsMap(m.getDiagramPositions(), DiagramGridLayoutMapper::toDiagramPositionEntity))
                     .build();
             case null -> null;
-            default -> throw new StudyConfigServerException(UNKNOWN_DIAGRAM_LAYOUT_DTO, "Unknown diagram layout DTO type: " + dto.getClass(),
-                    Map.of("dtoType", dto.getClass().getName()));
+            default -> throw new StudyConfigServerException(UNKNOWN_DIAGRAM_LAYOUT, "Unknown diagram layout DTO type: " + dto.getClass(),
+                    Map.of("type", dto.getClass().getName()));
         };
     }
 
@@ -107,8 +106,8 @@ public final class DiagramGridLayoutMapper {
                     .diagramPositions(convertDiagramPositionsMap(m.getDiagramPositions(), DiagramGridLayoutMapper::toDiagramPositionDto))
                     .build();
             case null -> null;
-            default -> throw new StudyConfigServerException(UNKNOWN_DIAGRAM_LAYOUT_ENTITY, "Unknown diagram layout entity type: " + entity.getClass(),
-                    Map.of("entityType", entity.getClass().getName()));
+            default -> throw new StudyConfigServerException(UNKNOWN_DIAGRAM_LAYOUT, "Unknown diagram layout entity type: " + entity.getClass(),
+                    Map.of("type", entity.getClass().getName()));
         };
     }
 
