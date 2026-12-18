@@ -10,15 +10,17 @@ import lombok.RequiredArgsConstructor;
 import org.gridsuite.studyconfig.server.dto.NadPositionsGenerationMode;
 import org.gridsuite.studyconfig.server.dto.NetworkVisualizationParamInfos;
 import org.gridsuite.studyconfig.server.entities.NetworkVisualizationParamEntity;
+import org.gridsuite.studyconfig.server.error.StudyConfigServerException;
 import org.gridsuite.studyconfig.server.mapper.NetworkVisualizationParamMapper;
 import org.gridsuite.studyconfig.server.repositories.NetworkVisualizationParamRepository;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Map;
 import java.util.UUID;
+
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.NETWORK_VISUALIZATION_PARAM_NOT_FOUND;
 
 /**
  * @author David BRAQUART <david.braquart at rte-france.com>
@@ -97,7 +99,7 @@ public class NetworkVisualizationsParamService {
                 .orElseThrow(() -> notFoundException(id));
     }
 
-    private ResponseStatusException notFoundException(UUID id) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, "NetworkVisualizationParam not found with id: " + id);
+    private StudyConfigServerException notFoundException(UUID id) {
+        return new StudyConfigServerException(NETWORK_VISUALIZATION_PARAM_NOT_FOUND, String.format("NetworkVisualizationParam not found with id: %s", id), Map.of("NetworkVisualizationParam", id));
     }
 }
