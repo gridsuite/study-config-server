@@ -38,21 +38,11 @@ public class SingleLineDiagramService {
         this.restClient = restClient;
     }
 
-    public UUID createOrUpdateNadConfig(Map<String, Object> nadConfigData) {
-        UUID id = nadConfigData.get("id") != null ? UUID.fromString(nadConfigData.get("id").toString()) : null;
-
-        if (id != null) {
-            String path = UriComponentsBuilder.newInstance()
-                    .pathSegment(API_VERSION, NETWORK_AREA_DIAGRAM, CONFIG, id.toString())
-                    .toUriString();
-            restClient.put().uri(singleLineDiagramServerBaseUri + path).body(nadConfigData).retrieve().toBodilessEntity();
-            return id;
-        } else {
-            String path = UriComponentsBuilder.newInstance()
-                    .pathSegment(API_VERSION, NETWORK_AREA_DIAGRAM, CONFIG)
-                    .toUriString();
-            return restClient.post().uri(singleLineDiagramServerBaseUri + path).body(nadConfigData).retrieve().body(UUID.class);
-        }
+    public UUID createNadConfig(Map<String, Object> nadConfigData) {
+        String path = UriComponentsBuilder.newInstance()
+                .pathSegment(API_VERSION, NETWORK_AREA_DIAGRAM, CONFIG)
+                .toUriString();
+        return restClient.post().uri(singleLineDiagramServerBaseUri + path).body(nadConfigData).retrieve().body(UUID.class);
     }
 
     public void deleteNadConfig(UUID configUuid) {

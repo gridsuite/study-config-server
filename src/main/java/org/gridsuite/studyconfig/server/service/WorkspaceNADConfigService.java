@@ -21,27 +21,22 @@ public class WorkspaceNADConfigService {
     private final SingleLineDiagramService singleLineDiagramService;
 
     public void duplicateNadConfigs(WorkspaceEntity workspace) {
-        workspace.getNadPanels().forEach(nadPanel -> {
-            UUID nadConfigUuid = nadPanel.getCurrentNadConfigUuid();
-            if (nadConfigUuid != null) {
-                UUID newConfigUuid = singleLineDiagramService.duplicateNadConfig(nadConfigUuid);
-                nadPanel.setCurrentNadConfigUuid(newConfigUuid);
-            }
-        });
+        workspace.getNadPanels().forEach(nadPanel ->
+            nadPanel.setCurrentNadConfigUuid(singleLineDiagramService.duplicateNadConfig(nadPanel.getCurrentNadConfigUuid()))
+        );
     }
 
     public void deleteNadConfigs(Stream<NADPanelEntity> nadPanels) {
         List<UUID> nadConfigUuids = nadPanels
             .map(NADPanelEntity::getCurrentNadConfigUuid)
-            .filter(Objects::nonNull)
             .toList();
         if (!nadConfigUuids.isEmpty()) {
             singleLineDiagramService.deleteNadConfigs(nadConfigUuids);
         }
     }
 
-    public UUID saveNadConfig(Map<String, Object> nadConfigData) {
-        return singleLineDiagramService.createOrUpdateNadConfig(nadConfigData);
+    public UUID createNadConfig(Map<String, Object> nadConfigData) {
+        return singleLineDiagramService.createNadConfig(nadConfigData);
     }
 
     public void deleteNadConfig(UUID nadConfigUuid) {

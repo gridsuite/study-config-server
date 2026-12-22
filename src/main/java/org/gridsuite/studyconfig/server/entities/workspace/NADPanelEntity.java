@@ -27,39 +27,8 @@ import java.util.UUID;
 @PrimaryKeyJoinColumn(name = "id", foreignKey = @ForeignKey(name = "fk_nad_panel_panel"))
 public class NADPanelEntity extends PanelEntity {
 
-    @Column(name = "nad_config_uuid")
-    private UUID nadConfigUuid;
-
-    @Column(name = "filter_uuid")
-    private UUID filterUuid;
-
-    @Column(name = "filter_name")
-    private String filterName;
-
-    @Column(name = "current_nad_config_uuid")
+    @Column(name = "current_nad_config_uuid", nullable = false)
     private UUID currentNadConfigUuid;
-
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(
-        name = "nad_panel_voltage_level_to_omit",
-        joinColumns = @JoinColumn(name = "panel_id", foreignKey = @ForeignKey(name = "fk_nad_panel_voltage_level_to_omit")),
-        indexes = @Index(name = "idx_nad_panel_voltage_level_to_omit_panel_id", columnList = "panel_id")
-    )
-    @Column(name = "voltage_level_id")
-    private List<String> voltageLevelToOmitIds = new ArrayList<>();
-
-    /**
-     * @deprecated Kept until every panel that only has these has saved a config from them, then dropped
-     */
-    @Deprecated(since = "2026-08")
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(
-        name = "nad_panel_initial_voltage_levels",
-        joinColumns = @JoinColumn(name = "panel_id", foreignKey = @ForeignKey(name = "fk_nad_panel_initial_voltage_levels")),
-        indexes = @Index(name = "idx_nad_panel_initial_voltage_levels_panel_id", columnList = "panel_id")
-    )
-    @Column(name = "voltage_level_id")
-    private List<String> initialVoltageLevelIds = new ArrayList<>();
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(
@@ -74,30 +43,16 @@ public class NADPanelEntity extends PanelEntity {
     public NADPanelEntity(NADPanelInfos dto) {
         super(dto);
         initEntity(dto);
-        initCurrentNadConfig(dto);
+        // Only set when the panel is created, an update cannot change it
+        currentNadConfigUuid = dto.getCurrentNadConfigUuid();
     }
 
     @Override
     protected void initEntity(PanelInfos dto) {
         super.initEntity(dto);
         NADPanelInfos nadDto = (NADPanelInfos) dto;
-        if (nadDto.getInitialVoltageLevelIds() != null) {
-            initialVoltageLevelIds = new ArrayList<>(nadDto.getInitialVoltageLevelIds());
-        }
         if (nadDto.getNavigationHistory() != null) {
             navigationHistory = new ArrayList<>(nadDto.getNavigationHistory());
-        }
-    }
-
-    // Saving a NAD config is the only way to write these, so a panel update carrying older values
-    // cannot undo it
-    private void initCurrentNadConfig(NADPanelInfos dto) {
-        nadConfigUuid = dto.getNadConfigUuid();
-        filterUuid = dto.getFilterUuid();
-        filterName = dto.getFilterName();
-        currentNadConfigUuid = dto.getCurrentNadConfigUuid();
-        if (dto.getVoltageLevelToOmitIds() != null) {
-            voltageLevelToOmitIds = new ArrayList<>(dto.getVoltageLevelToOmitIds());
         }
     }
 
@@ -105,12 +60,7 @@ public class NADPanelEntity extends PanelEntity {
     public NADPanelInfos toDto() {
         NADPanelInfos dto = new NADPanelInfos();
         iniDto(dto);
-        dto.setNadConfigUuid(getNadConfigUuid());
-        dto.setFilterUuid(getFilterUuid());
-        dto.setFilterName(getFilterName());
         dto.setCurrentNadConfigUuid(getCurrentNadConfigUuid());
-        dto.setVoltageLevelToOmitIds(getVoltageLevelToOmitIds().stream().toList());
-        dto.setInitialVoltageLevelIds(getInitialVoltageLevelIds().stream().toList());
         dto.setNavigationHistory(getNavigationHistory().stream().toList());
         return dto;
     }

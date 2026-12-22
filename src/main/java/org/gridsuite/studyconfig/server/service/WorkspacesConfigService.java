@@ -87,22 +87,28 @@ public class WorkspacesConfigService {
     @Transactional
     public List<UUID> createOrUpdatePanels(UUID configId, UUID workspaceId, List<PanelInfos> panels) {
         WorkspaceEntity workspace = findWorkspace(configId, workspaceId);
-        List<UUID> panelIds = new ArrayList<>();
-        panels.forEach(panelDto ->
-            workspace.getPanel(panelDto.getId())
-                .ifPresentOrElse(
-                    panel -> {
-                        panel.update(panelDto);
-                        panelIds.add(panel.getId());
-                    },
-                    () -> {
-                        PanelEntity newPanel = PanelEntity.toEntity(panelDto);
-                        workspace.getPanels().add(newPanel);
-                        panelIds.add(newPanel.getId());
-                    }
-                )
-        );
-        return panelIds;
+        return panels.stream()
+            .map(panelDto -> workspace.getPanel(panelDto.getId())
+                .map(panel -> updatePanel(panel, panelDto))
+                .orElseGet(() -> createPanel(workspace, panelDto)))
+            .toList();
+    }
+
+    private UUID updatePanel(PanelEntity panel, PanelInfos panelDto) {
+        panel.update(panelDto);
+        if (panelDto instanceof NADPanelInfos nadPanelDto && nadPanelDto.getNadConfig() != null) {
+            replaceNadConfig((NADPanelEntity) panel, nadPanelDto.getNadConfig());
+        }
+        return panel.getId();
+    }
+
+    private UUID createPanel(WorkspaceEntity workspace, PanelInfos panelDto) {
+        if (panelDto instanceof NADPanelInfos nadPanelDto) {
+            nadPanelDto.setCurrentNadConfigUuid(createNadConfig(nadPanelDto.getNadConfig()));
+        }
+        PanelEntity panel = PanelEntity.toEntity(panelDto);
+        workspace.getPanels().add(panel);
+        return panel.getId();
     }
 
     @Transactional
@@ -135,34 +141,16 @@ public class WorkspacesConfigService {
         return workspacesConfigRepository.save(config).getId();
     }
 
-    @Transactional
-    public UUID saveNadConfig(UUID configId, UUID workspaceId, UUID panelId, SaveNadConfigRequest request) {
-        NADPanelEntity nadPanel = findNadPanel(configId, workspaceId, panelId);
-        UUID nadConfigUuid = saveOrDeleteNadConfig(nadPanel, request.nadConfig());
-
-        nadPanel.setTitle(request.title());
-        nadPanel.setCurrentNadConfigUuid(nadConfigUuid);
-        nadPanel.setNadConfigUuid(request.nadConfigUuid());
-        nadPanel.setFilterUuid(request.filterUuid());
-        nadPanel.setFilterName(request.filterName());
-        nadPanel.getVoltageLevelToOmitIds().clear();
-        if (request.voltageLevelToOmitIds() != null) {
-            nadPanel.getVoltageLevelToOmitIds().addAll(request.voltageLevelToOmitIds());
-        }
-        return nadConfigUuid;
+    private void replaceNadConfig(NADPanelEntity nadPanel, Map<String, Object> nadConfig) {
+        UUID replacedNadConfigUuid = nadPanel.getCurrentNadConfigUuid();
+        nadPanel.setCurrentNadConfigUuid(createNadConfig(nadConfig));
+        workspaceNADConfigService.deleteNadConfig(replacedNadConfigUuid);
     }
 
-    private UUID saveOrDeleteNadConfig(NADPanelEntity nadPanel, Map<String, Object> nadConfigData) {
-        UUID currentNadConfigUuid = nadPanel.getCurrentNadConfigUuid();
-        if (nadConfigData == null) {
-            if (currentNadConfigUuid != null) {
-                workspaceNADConfigService.deleteNadConfig(currentNadConfigUuid);
-            }
-            return null;
-        }
-        Map<String, Object> nadConfig = new HashMap<>(nadConfigData);
-        nadConfig.put("id", currentNadConfigUuid);
-        return workspaceNADConfigService.saveNadConfig(nadConfig);
+    private UUID createNadConfig(Map<String, Object> nadConfig) {
+        Map<String, Object> newNadConfig = new HashMap<>(Objects.requireNonNullElse(nadConfig, Map.of()));
+        newNadConfig.remove("id");
+        return workspaceNADConfigService.createNadConfig(newNadConfig);
     }
 
     private WorkspacesConfigEntity findWorkspacesConfig(UUID configId) {
@@ -174,16 +162,6 @@ public class WorkspacesConfigService {
         WorkspacesConfigEntity config = findWorkspacesConfig(configId);
         return config.getWorkspace(workspaceId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, WORKSPACE_NOT_FOUND + workspaceId));
-    }
-
-    private NADPanelEntity findNadPanel(UUID configId, UUID workspaceId, UUID panelId) {
-        WorkspaceEntity workspace = findWorkspace(configId, workspaceId);
-        PanelEntity panel = workspace.getPanel(panelId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Panel not found: " + panelId));
-        if (!panel.isNad()) {
-            throw new IllegalArgumentException("Panel is not a NAD panel: " + panelId);
-        }
-        return (NADPanelEntity) panel;
     }
 
     private UUID createDefaultWorkspacesConfig() {
