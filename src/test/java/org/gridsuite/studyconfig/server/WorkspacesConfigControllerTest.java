@@ -13,7 +13,6 @@ import org.gridsuite.studyconfig.server.entities.workspace.PanelType;
 import org.gridsuite.studyconfig.server.service.SingleLineDiagramService;
 import org.gridsuite.studyconfig.server.service.WorkspacesConfigService;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -64,8 +63,9 @@ class WorkspacesConfigControllerTest extends AbstractWorkspaceTestBase {
         return getWorkspacesConfigBasePath() + "/{id}/workspaces/{workspaceId}/panels";
     }
 
-    private String getNadConfigPath() {
-        return getPanelsPath() + "/{panelId}/current-nad-config";
+    private NADPanelInfos getNadPanel() {
+        return (NADPanelInfos) workspacesConfigService.getPanels(configId, workspaceWithNadId, null)
+            .stream().filter(p -> p.getType() == PanelType.NAD).findFirst().orElseThrow();
     }
 
     @Test
@@ -279,119 +279,62 @@ class WorkspacesConfigControllerTest extends AbstractWorkspaceTestBase {
     }
 
     @Test
-    void testSaveNadConfig() throws Exception {
-        List<PanelInfos> panels = workspacesConfigService.getPanels(configId, workspaceWithNadId, null);
-
-        NADPanelInfos nadPanel = (NADPanelInfos) panels.stream()
-            .filter(p -> p.getType() == PanelType.NAD)
-            .findFirst().orElseThrow();
-        UUID nadPanelId = nadPanel.getId();
-        UUID initialNadConfigId = nadPanel.getCurrentNadConfigUuid();
-
-        UUID newNadConfigId = UUID.randomUUID();
-        when(singleLineDiagramService.createOrUpdateNadConfig(any())).thenReturn(newNadConfigId);
-
-        UUID sourceNadConfigId = UUID.randomUUID();
-        UUID sourceFilterId = UUID.randomUUID();
-        MvcResult result = mockMvc.perform(post(getNadConfigPath(),
-                configId, workspaceWithNadId, nadPanelId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new SaveNadConfigRequest(
-                    "Replaced Nad", Map.of("someKey", "someValue"), sourceNadConfigId, sourceFilterId, "Source filter", List.of("vlToOmit")))))
-            .andExpect(status().isCreated())
-            .andReturn();
-
-        UUID returnedId = objectMapper.readValue(result.getResponse().getContentAsString(), UUID.class);
-        assertThat(returnedId).isEqualTo(newNadConfigId);
-
-        NADPanelInfos updatedPanel = (NADPanelInfos) workspacesConfigService.getPanels(configId, workspaceWithNadId, Set.of(nadPanelId)).get(0);
-        assertThat(updatedPanel.getTitle()).isEqualTo("Replaced Nad");
-        assertThat(updatedPanel.getCurrentNadConfigUuid()).isEqualTo(newNadConfigId);
-        assertThat(updatedPanel.getNadConfigUuid()).isEqualTo(sourceNadConfigId);
-        assertThat(updatedPanel.getFilterUuid()).isEqualTo(sourceFilterId);
-        assertThat(updatedPanel.getFilterName()).isEqualTo("Source filter");
-        assertThat(updatedPanel.getVoltageLevelToOmitIds()).containsExactly("vlToOmit");
-
-        // The panel has a config now, saving again updates it instead of creating a second one
-        mockMvc.perform(post(getNadConfigPath(),
-                configId, workspaceWithNadId, nadPanelId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new SaveNadConfigRequest(
-                    "Resaved Nad", Map.of("someKey", "someOtherValue"), null, null, null, List.of()))))
-            .andExpect(status().isCreated());
-
-        ArgumentCaptor<Map<String, Object>> nadConfigCaptor = ArgumentCaptor.captor();
-        verify(singleLineDiagramService, times(2)).createOrUpdateNadConfig(nadConfigCaptor.capture());
-        assertThat(nadConfigCaptor.getAllValues().get(0)).containsEntry("id", initialNadConfigId);
-        assertThat(nadConfigCaptor.getAllValues().get(1)).containsEntry("id", newNadConfigId);
-
-        NADPanelInfos resavedPanel = (NADPanelInfos) workspacesConfigService.getPanels(configId, workspaceWithNadId, Set.of(nadPanelId)).get(0);
-        assertThat(resavedPanel.getFilterUuid()).isNull();
-        assertThat(resavedPanel.getFilterName()).isNull();
-        assertThat(resavedPanel.getVoltageLevelToOmitIds()).isEmpty();
-    }
-
-    @Test
-    void testUpdatePanelKeepsNadConfigFields() throws Exception {
-        NADPanelInfos nadPanel = (NADPanelInfos) workspacesConfigService.getPanels(configId, workspaceWithNadId, null)
-            .stream().filter(p -> p.getType() == PanelType.NAD).findFirst().orElseThrow();
+    void testUpdatePanelKeepsItsNadConfig() throws Exception {
+        NADPanelInfos nadPanel = getNadPanel();
+        UUID nadConfigId = nadPanel.getCurrentNadConfigUuid();
 
         nadPanel.setTitle("Updated Title");
-        nadPanel.setNadConfigUuid(UUID.randomUUID());
-        nadPanel.setFilterUuid(UUID.randomUUID());
-        nadPanel.setFilterName("Updated filter");
         nadPanel.setCurrentNadConfigUuid(UUID.randomUUID());
-        nadPanel.setVoltageLevelToOmitIds(List.of("vlToOmit"));
-
         mockMvc.perform(post(getPanelsPath(), configId, workspaceWithNadId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(List.of(nadPanel))))
             .andExpect(status().isOk());
 
-        NADPanelInfos updatedPanel = (NADPanelInfos) workspacesConfigService.getPanels(configId, workspaceWithNadId, Set.of(nadPanel.getId())).get(0);
+        NADPanelInfos updatedPanel = getNadPanel();
         assertThat(updatedPanel.getTitle()).isEqualTo("Updated Title");
-        assertThat(updatedPanel.getNadConfigUuid()).isNotEqualTo(nadPanel.getNadConfigUuid());
-        assertThat(updatedPanel.getFilterUuid()).isNotEqualTo(nadPanel.getFilterUuid());
-        assertThat(updatedPanel.getFilterName()).isNotEqualTo(nadPanel.getFilterName());
-        assertThat(updatedPanel.getCurrentNadConfigUuid()).isNotEqualTo(nadPanel.getCurrentNadConfigUuid());
-        assertThat(updatedPanel.getVoltageLevelToOmitIds()).isEmpty();
+        assertThat(updatedPanel.getCurrentNadConfigUuid()).isEqualTo(nadConfigId);
     }
 
     @Test
-    void testSaveNadConfigWithoutLayoutReplacesTheNad() throws Exception {
-        NADPanelInfos nadPanel = (NADPanelInfos) workspacesConfigService.getPanels(configId, workspaceWithNadId, null)
-            .stream().filter(p -> p.getType() == PanelType.NAD).findFirst().orElseThrow();
-        UUID initialNadConfigId = nadPanel.getCurrentNadConfigUuid();
-
-        UUID sourceNadConfigId = UUID.randomUUID();
-        mockMvc.perform(post(getNadConfigPath(), configId, workspaceWithNadId, nadPanel.getId())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new SaveNadConfigRequest(
-                    "Another Nad", null, sourceNadConfigId, null, null, List.of()))))
-            .andExpect(status().isCreated());
-
-        // The config of the NAD being left is dropped, no new one is created until the next diagram
-        verify(singleLineDiagramService).deleteNadConfig(initialNadConfigId);
-        verify(singleLineDiagramService, never()).createOrUpdateNadConfig(any());
-
-        NADPanelInfos updatedPanel = (NADPanelInfos) workspacesConfigService.getPanels(configId, workspaceWithNadId, Set.of(nadPanel.getId())).get(0);
-        assertThat(updatedPanel.getTitle()).isEqualTo("Another Nad");
-        assertThat(updatedPanel.getNadConfigUuid()).isEqualTo(sourceNadConfigId);
-        assertThat(updatedPanel.getCurrentNadConfigUuid()).isNull();
-        assertThat(updatedPanel.getFilterUuid()).isNull();
-        assertThat(updatedPanel.getVoltageLevelToOmitIds()).isEmpty();
-
-        // Saving again on a panel that has no config of its own must not fail
+    void testLoadAnotherNadInAPanel() throws Exception {
+        NADPanelInfos nadPanel = getNadPanel();
+        UUID replacedNadConfigId = nadPanel.getCurrentNadConfigUuid();
         UUID newNadConfigId = UUID.randomUUID();
-        when(singleLineDiagramService.createOrUpdateNadConfig(any())).thenReturn(newNadConfigId);
-        mockMvc.perform(post(getNadConfigPath(), configId, workspaceWithNadId, nadPanel.getId())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new SaveNadConfigRequest(
-                    "Another Nad", Map.of("someKey", "someValue"), sourceNadConfigId, null, null, List.of()))))
-            .andExpect(status().isCreated());
+        when(singleLineDiagramService.createNadConfig(any())).thenReturn(newNadConfigId);
 
-        assertThat(((NADPanelInfos) workspacesConfigService.getPanels(configId, workspaceWithNadId, Set.of(nadPanel.getId())).get(0))
-            .getCurrentNadConfigUuid()).isEqualTo(newNadConfigId);
+        nadPanel.setTitle("Loaded Nad");
+        // A NAD from GridExplore, with the id of its config there
+        nadPanel.setNadConfig(Map.of("id", UUID.randomUUID(), "filterName", "Filter"));
+        mockMvc.perform(post(getPanelsPath(), configId, workspaceWithNadId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(List.of(nadPanel))))
+            .andExpect(status().isOk());
+
+        verify(singleLineDiagramService).createNadConfig(Map.of("filterName", "Filter"));
+        verify(singleLineDiagramService).deleteNadConfig(replacedNadConfigId);
+
+        NADPanelInfos updatedPanel = getNadPanel();
+        assertThat(updatedPanel.getTitle()).isEqualTo("Loaded Nad");
+        assertThat(updatedPanel.getCurrentNadConfigUuid()).isEqualTo(newNadConfigId);
+        assertThat(updatedPanel.getNadConfig()).isNull();
+    }
+
+    @Test
+    void testCreateNadPanel() throws Exception {
+        UUID newNadConfigId = UUID.randomUUID();
+        when(singleLineDiagramService.createNadConfig(any())).thenReturn(newNadConfigId);
+
+        NADPanelInfos nadPanel = createNadPanel("From a voltage level", UUID.randomUUID());
+        nadPanel.setNadConfig(Map.of("voltageLevelIds", List.of("vl1")));
+        mockMvc.perform(post(getPanelsPath(), configId, emptyWorkspaceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(List.of(nadPanel))))
+            .andExpect(status().isOk());
+
+        verify(singleLineDiagramService).createNadConfig(Map.of("voltageLevelIds", List.of("vl1")));
+        NADPanelInfos createdPanel = (NADPanelInfos) workspacesConfigService.getPanels(configId, emptyWorkspaceId, Set.of(nadPanel.getId())).get(0);
+        assertThat(createdPanel.getTitle()).isEqualTo("From a voltage level");
+        assertThat(createdPanel.getCurrentNadConfigUuid()).isEqualTo(newNadConfigId);
     }
 
     @Test
@@ -437,68 +380,11 @@ class WorkspacesConfigControllerTest extends AbstractWorkspaceTestBase {
     }
 
     @Test
-    void testSaveNadConfigOnNonNadPanel() throws Exception {
-        UUID treePanelId = workspacesConfigService.getPanels(configId, workspaceWithPanelsId, null)
-            .stream().filter(p -> p.getType() == PanelType.TREE).findFirst().get().getId();
-
-        mockMvc.perform(post(getNadConfigPath(),
-                configId, workspaceWithPanelsId, treePanelId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{}"))
-            .andExpect(status().isInternalServerError());
-    }
-
-    @Test
-    void testPanelKeepsInitialVoltageLevels() throws Exception {
-        NADPanelInfos nadPanel = new NADPanelInfos();
-        nadPanel.setId(UUID.randomUUID());
-        nadPanel.setType(PanelType.NAD);
-        nadPanel.setTitle("NAD from a voltage level search");
-        nadPanel.setPosition(new PanelPositionInfos(0.0, 0.0));
-        nadPanel.setSize(new PanelSizeInfos(1.0, 1.0));
-        nadPanel.setInitialVoltageLevelIds(List.of("vl1", "vl2"));
-
-        mockMvc.perform(post(getPanelsPath(), configId, emptyWorkspaceId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(List.of(nadPanel))))
-            .andExpect(status().isOk());
-
-        // A panel carries them until it has saved a config built from them
-        NADPanelInfos saved = (NADPanelInfos) workspacesConfigService.getPanels(configId, emptyWorkspaceId, Set.of(nadPanel.getId())).get(0);
-        assertThat(saved.getInitialVoltageLevelIds()).containsExactly("vl1", "vl2");
-    }
-
-    @Test
-    void testSaveNadConfigOnPanelWithoutOne() throws Exception {
-        NADPanelInfos nadPanel = new NADPanelInfos();
-        nadPanel.setId(UUID.randomUUID());
-        nadPanel.setType(PanelType.NAD);
-        nadPanel.setTitle("NAD without config");
-        nadPanel.setPosition(new PanelPositionInfos(0.0, 0.0));
-        nadPanel.setSize(new PanelSizeInfos(1.0, 1.0));
-
-        workspacesConfigService.createOrUpdatePanels(configId, emptyWorkspaceId, List.of(nadPanel));
-
-        UUID newNadConfigId = UUID.randomUUID();
-        when(singleLineDiagramService.createOrUpdateNadConfig(any())).thenReturn(newNadConfigId);
-
-        // A panel that never had a config gets one, nothing is deleted
-        mockMvc.perform(post(getNadConfigPath(), configId, emptyWorkspaceId, nadPanel.getId())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new SaveNadConfigRequest(
-                    "First Nad", Map.of("someKey", "someValue"), null, null, null, List.of()))))
-            .andExpect(status().isCreated());
-
-        verify(singleLineDiagramService, never()).deleteNadConfig(any());
-        assertThat(((NADPanelInfos) workspacesConfigService.getPanels(configId, emptyWorkspaceId, Set.of(nadPanel.getId())).get(0))
-            .getCurrentNadConfigUuid()).isEqualTo(newNadConfigId);
-    }
-
-    @Test
     void testCreateMultiplePanelsAtOnce() throws Exception {
         PanelInfos panel1 = createPanel(PanelType.TREE, PANEL_1);
         PanelInfos panel2 = createPanel(PanelType.SPREADSHEET, PANEL_2);
         PanelInfos panel3 = createPanel(PanelType.NAD, "Panel 3");
+        when(singleLineDiagramService.createNadConfig(Map.of())).thenReturn(UUID.randomUUID());
 
         mockMvc.perform(post(getPanelsPath(), configId, emptyWorkspaceId)
                 .contentType(MediaType.APPLICATION_JSON)

@@ -56,23 +56,7 @@ class SingleLineDiagramServiceTest {
                 .andExpect(requestTo(BASE_URI + "v1/network-area-diagram/config"))
                 .andRespond(withSuccess("\"" + id + "\"", MediaType.APPLICATION_JSON));
 
-        UUID result = singleLineDiagramService.createOrUpdateNadConfig(nadConfigData);
-
-        assertThat(result).isEqualTo(id);
-    }
-
-    @Test
-    void updateNadConfigShouldPut() {
-        UUID id = UUID.randomUUID();
-        Map<String, Object> nadConfigData = new HashMap<>();
-        nadConfigData.put("id", id.toString());
-        nadConfigData.put("name", "updated-config");
-
-        server.expect(method(HttpMethod.PUT))
-                .andExpect(requestTo(BASE_URI + "v1/network-area-diagram/config/" + id))
-                .andRespond(withSuccess());
-
-        UUID result = singleLineDiagramService.createOrUpdateNadConfig(nadConfigData);
+        UUID result = singleLineDiagramService.createNadConfig(nadConfigData);
 
         assertThat(result).isEqualTo(id);
     }

@@ -14,6 +14,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Data
@@ -23,27 +24,11 @@ import java.util.UUID;
 @Schema(name = "NADPanelDto", description = "NAD panel configuration")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class NADPanelInfos extends PanelInfos {
-    @Schema(description = "NAD configuration UUID")
-    private UUID nadConfigUuid;
-
-    @Schema(description = "Filter UUID")
-    private UUID filterUuid;
-
-    @Schema(description = "Filter name, kept to be shown once the filter is deleted")
-    private String filterName;
-
-    @Schema(description = "Current NAD configuration UUID")
+    @Schema(description = "The panel's own NAD config, the whole NAD it draws", accessMode = Schema.AccessMode.READ_ONLY)
     private UUID currentNadConfigUuid;
 
-    @Schema(description = "Voltage level IDs to omit")
-    private List<String> voltageLevelToOmitIds;
-
-    /**
-     * @deprecated Kept until every panel that only has these has saved a config from them, then dropped
-     */
-    @Deprecated(since = "2026-08")
-    @Schema(description = "Initial voltage level IDs for diagram creation")
-    private List<String> initialVoltageLevelIds;
+    @Schema(description = "The NAD to show, in a new panel or in place of the one it shows", accessMode = Schema.AccessMode.WRITE_ONLY)
+    private Map<String, Object> nadConfig;
 
     @Schema(description = "Navigation history")
     private List<String> navigationHistory;
