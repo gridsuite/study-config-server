@@ -19,6 +19,7 @@ import org.gridsuite.studyconfig.server.repositories.SpreadsheetConfigCollection
 import org.gridsuite.studyconfig.server.repositories.SpreadsheetConfigRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,8 +28,8 @@ import java.io.InputStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND;
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.FAIL_TO_READ_CONFIG;
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.ELEMENT_NOT_FOUND;
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.FAIL_TO_READ_CONFIG;
 
 /**
  * @author Achour BERRAHMA <achour.berrahma at rte-france.com>
@@ -36,6 +37,9 @@ import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCod
 @Service
 @RequiredArgsConstructor
 public class SpreadsheetConfigService {
+
+    private static final StudyConfigBusinessErrorCode WRONG_SPREADSHEET_CONFIG_ORDER = new StudyConfigBusinessErrorCode(
+            "studyConfig.wrongSpreadsheetConfigOrder", HttpStatus.INTERNAL_SERVER_ERROR, "WRONG_SPREADSHEET_CONFIG_ORDER");
 
     private final SpreadsheetConfigRepository spreadsheetConfigRepository;
     private final SpreadsheetConfigCollectionRepository spreadsheetConfigCollectionRepository;
@@ -284,12 +288,12 @@ public class SpreadsheetConfigService {
     }
 
     private StudyConfigServerException spreadSheetColumnNotFound(UUID columnId) {
-        return new StudyConfigServerException(StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND,
+        return new StudyConfigServerException(ELEMENT_NOT_FOUND,
                 String.format("SpreadsheetColumn not found with id: %s", columnId), Map.of("columnId", columnId, "element", "spreedSheet column"));
     }
 
     private StudyConfigServerException spreadSheetConfigNotFound(UUID spreadsheetConfigId) {
-        return new StudyConfigServerException(StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND,
+        return new StudyConfigServerException(ELEMENT_NOT_FOUND,
                 String.format("SpreadsheetConfigCollection not found with id: %s", spreadsheetConfigId),
                 Map.of("elementId", spreadsheetConfigId, "element", "Spreadsheet Config"));
     }
@@ -505,7 +509,7 @@ public class SpreadsheetConfigService {
                 .collect(Collectors.toSet());
 
         if (existingIds.size() != newOrder.size() || !existingIds.containsAll(newOrder)) {
-            throw new StudyConfigServerException(StudyConfigBusinessErrorCode.WRONG_SPREADSHEET_CONFIG_ORDER);
+            throw new StudyConfigServerException(WRONG_SPREADSHEET_CONFIG_ORDER);
         }
 
         List<SpreadsheetConfigEntity> configs = collection.getSpreadsheetConfigs();

@@ -32,12 +32,8 @@ public class StudyConfigExceptionHandler extends AbstractBusinessExceptionHandle
     }
 
     @Override
-    protected HttpStatus mapStatus(StudyConfigBusinessErrorCode modificationBusinessErrorCode) {
-        return switch (modificationBusinessErrorCode) {
-            case ELEMENT_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case PANEL_IS_NOT_NAD_PANEL -> HttpStatus.BAD_REQUEST;
-            case FAIL_TO_READ_CONFIG, UNKNOWN_DIAGRAM_LAYOUT, WRONG_SPREADSHEET_CONFIG_ORDER -> HttpStatus.INTERNAL_SERVER_ERROR;
-        };
+    protected HttpStatus mapStatus(StudyConfigBusinessErrorCode businessErrorCode) {
+        return businessErrorCode.status();
     }
 
     @ExceptionHandler(StudyConfigServerException.class)

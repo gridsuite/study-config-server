@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Map;
 import java.util.UUID;
 
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND;
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.ELEMENT_NOT_FOUND;
 
 /**
  * @author David BRAQUART <david.braquart at rte-france.com>

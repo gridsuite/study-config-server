@@ -24,7 +24,7 @@ public class StudyConfigServerException extends AbstractBusinessException {
     private final transient Map<String, Object> businessErrorValues;
 
     public StudyConfigServerException(StudyConfigBusinessErrorCode errorCode) {
-        super(Objects.requireNonNull(errorCode.name()));
+        super(Objects.requireNonNull(errorCode, "errorCode must not be null").defaultDetail());
         this.errorCode = errorCode;
         this.businessErrorValues = Map.of();
     }

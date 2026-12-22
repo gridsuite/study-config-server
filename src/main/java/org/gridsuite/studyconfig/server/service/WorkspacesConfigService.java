@@ -19,6 +19,7 @@ import org.gridsuite.studyconfig.server.repositories.WorkspaceRepository;
 import org.gridsuite.studyconfig.server.repositories.WorkspacesConfigRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,12 +29,15 @@ import java.util.*;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.FAIL_TO_READ_CONFIG;
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.PANEL_IS_NOT_NAD_PANEL;
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.ELEMENT_NOT_FOUND;
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.FAIL_TO_READ_CONFIG;
 
 @Service
 @RequiredArgsConstructor
 public class WorkspacesConfigService {
+
+    private static final StudyConfigBusinessErrorCode PANEL_IS_NOT_NAD_PANEL = new StudyConfigBusinessErrorCode(
+            "studyConfig.panelIsNoTNadPanel", HttpStatus.BAD_REQUEST, "PANEL_IS_NOT_NAD_PANEL");
 
     private final WorkspacesConfigRepository workspacesConfigRepository;
     private final WorkspaceRepository workspaceRepository;
@@ -173,21 +177,21 @@ public class WorkspacesConfigService {
 
     private WorkspacesConfigEntity findWorkspacesConfig(UUID configId) {
         return workspacesConfigRepository.findById(configId)
-            .orElseThrow(() -> new StudyConfigServerException(StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND,
+            .orElseThrow(() -> new StudyConfigServerException(ELEMENT_NOT_FOUND,
                     String.format("WorkspacesConfig not found with id: %s", configId), Map.of("elementId", configId, "element", "WorkspacesConfig")));
     }
 
     private WorkspaceEntity findWorkspace(UUID configId, UUID workspaceId) {
         WorkspacesConfigEntity config = findWorkspacesConfig(configId);
         return config.getWorkspace(workspaceId)
-            .orElseThrow(() -> new StudyConfigServerException(StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND,
+            .orElseThrow(() -> new StudyConfigServerException(ELEMENT_NOT_FOUND,
                     String.format("Workspace not found with id: %s", workspaceId), Map.of("elementId", workspaceId, "element", "Workspace")));
     }
 
     private NADPanelEntity findNadPanel(UUID configId, UUID workspaceId, UUID panelId) {
         WorkspaceEntity workspace = findWorkspace(configId, workspaceId);
         PanelEntity panel = workspace.getPanel(panelId)
-            .orElseThrow(() -> new StudyConfigServerException(StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND,
+            .orElseThrow(() -> new StudyConfigServerException(ELEMENT_NOT_FOUND,
                     String.format("Panel not found with id: %s", panelId),
                     Map.of("elementId", panelId, "element", "Panel")));
         if (!panel.isNad()) {

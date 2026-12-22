@@ -7,29 +7,23 @@
 package org.gridsuite.studyconfig.server.error;
 
 import com.powsybl.ws.commons.error.BusinessErrorCode;
+import org.springframework.http.HttpStatus;
+
+import java.util.Objects;
 
 /**
  * @author Etienne Lesot <etienne.lesot at rte-france.com>
  */
-public enum StudyConfigBusinessErrorCode implements BusinessErrorCode {
-    ELEMENT_NOT_FOUND("studyConfig.element.notFound", "element %s not found with id: %s"),
-    WRONG_SPREADSHEET_CONFIG_ORDER("studyConfig.wrongSpreadsheetConfigOrder", "New order must contain exactly the same configs as the collection"),
-    FAIL_TO_READ_CONFIG("studyConfig.failToReadConfig", "fail to read config file of %s with error %s"),
-    PANEL_IS_NOT_NAD_PANEL("studyConfig.panelIsNoTNadPanel", "Panel is not a NAD panel: %s"),
-    UNKNOWN_DIAGRAM_LAYOUT("studyConfig.unknownDiagramLayout", "Unknown diagram layout DTO type: %s");
-
-    private final String value;
-
-    private final String messageTemplate;
-
-    StudyConfigBusinessErrorCode(String value, String message) {
-        this.value = value;
-        this.messageTemplate = message;
+public record StudyConfigBusinessErrorCode(String value, HttpStatus status, String defaultDetail) implements BusinessErrorCode {
+    public StudyConfigBusinessErrorCode {
+        Objects.requireNonNull(value, "value must not be null");
+        if (value.isBlank()) {
+            throw new IllegalArgumentException("value must not be blank");
+        }
+        Objects.requireNonNull(status, "status must not be null");
+        if (!status.isError()) {
+            throw new IllegalArgumentException("status must be an error status");
+        }
+        Objects.requireNonNull(defaultDetail, "defaultDetail must not be null");
     }
-
-    @Override
-    public String value() {
-        return value;
-    }
-
 }
