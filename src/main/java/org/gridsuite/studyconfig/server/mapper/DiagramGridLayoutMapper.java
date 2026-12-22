@@ -21,8 +21,8 @@ import org.gridsuite.studyconfig.server.entities.diagramgridlayout.diagramlayout
 import org.gridsuite.studyconfig.server.entities.diagramgridlayout.diagramlayout.SubstationDiagramLayoutEntity;
 import org.gridsuite.studyconfig.server.entities.diagramgridlayout.diagramlayout.VoltageLevelLayoutEntity;
 import org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode;
+import org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCodeFactory;
 import org.gridsuite.studyconfig.server.error.StudyConfigServerException;
-import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.Map;
@@ -32,8 +32,8 @@ import java.util.stream.Collectors;
 
 public final class DiagramGridLayoutMapper {
 
-    private static final StudyConfigBusinessErrorCode UNKNOWN_DIAGRAM_LAYOUT = new StudyConfigBusinessErrorCode(
-            "studyConfig.unknownDiagramLayout", HttpStatus.INTERNAL_SERVER_ERROR, "UNKNOWN_DIAGRAM_LAYOUT");
+    private static final StudyConfigBusinessErrorCode UNKNOWN_DIAGRAM_LAYOUT =
+            StudyConfigBusinessErrorCodeFactory.internalServerError("studyConfig.unknownDiagramLayout", "UNKNOWN_DIAGRAM_LAYOUT");
 
     private DiagramGridLayoutMapper() {
     }

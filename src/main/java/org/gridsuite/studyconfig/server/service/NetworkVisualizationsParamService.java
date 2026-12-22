@@ -19,8 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.notFound;
-
 /**
  * @author David BRAQUART <david.braquart at rte-france.com>
  */
@@ -99,6 +97,6 @@ public class NetworkVisualizationsParamService {
     }
 
     private StudyConfigServerException notFoundException(UUID id) {
-        return notFound("networkVisualizationParam", id, String.format("NetworkVisualizationParam not found with id: %s", id));
+        return StudyConfigServerException.notFound("networkVisualizationParam", id, String.format("NetworkVisualizationParam not found with id: %s", id));
     }
 }

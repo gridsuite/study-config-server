@@ -17,6 +17,10 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
 /**
+ * Spring advice that converts {@link StudyConfigServerException} into the shared problem-detail HTTP response.
+ * It obtains the status from the exception's business error descriptor and delegates response construction to
+ * {@link AbstractBusinessExceptionHandler}.
+ *
  * @author Slimane Amar <slimane.amar at rte-france.com>
  */
 @ControllerAdvice

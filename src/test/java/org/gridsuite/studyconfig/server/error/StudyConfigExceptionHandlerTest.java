@@ -56,6 +56,23 @@ class StudyConfigExceptionHandlerTest {
     }
 
     @Test
+    void createsDescriptorsGenericallyAndForCommonStatuses() {
+        StudyConfigBusinessErrorCode generic = StudyConfigBusinessErrorCodeFactory.create(
+                "studyConfig.generic", HttpStatus.CONFLICT, "GENERIC_ERROR");
+        StudyConfigBusinessErrorCode badRequest = StudyConfigBusinessErrorCodeFactory.badRequest(
+                "studyConfig.badRequest", "BAD_REQUEST_ERROR");
+        StudyConfigBusinessErrorCode internalServerError = StudyConfigBusinessErrorCodeFactory.internalServerError(
+                "studyConfig.internalServerError", "INTERNAL_SERVER_ERROR");
+
+        assertThat(generic.status()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(generic.defaultDetail()).isEqualTo("GENERIC_ERROR");
+        assertThat(badRequest.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(badRequest.defaultDetail()).isEqualTo("BAD_REQUEST_ERROR");
+        assertThat(internalServerError.status()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(internalServerError.defaultDetail()).isEqualTo("INTERNAL_SERVER_ERROR");
+    }
+
+    @Test
     void usesDescriptorDefaultDetailWhenExceptionMessageIsNotProvided() {
         StudyConfigBusinessErrorCode newError = new StudyConfigBusinessErrorCode(
                 "studyConfig.newError", HttpStatus.CONFLICT, "NEW_ERROR");
@@ -65,7 +82,7 @@ class StudyConfigExceptionHandlerTest {
 
     @Test
     void createsNotFoundDescriptorsForStableResourceIdentifiers() {
-        StudyConfigBusinessErrorCode error = StudyConfigBusinessErrors.notFound("spreadsheetColumn");
+        StudyConfigBusinessErrorCode error = StudyConfigBusinessErrorCodeFactory.notFound("spreadsheetColumn");
 
         assertThat(error.value()).isEqualTo("studyConfig.spreadsheetColumn.notFound");
         assertThat(handler.mapStatus(error)).isEqualTo(HttpStatus.NOT_FOUND);
@@ -73,25 +90,28 @@ class StudyConfigExceptionHandlerTest {
 
     @Test
     void createsNotFoundExceptionWithElementId() {
-        StudyConfigServerException exception = StudyConfigBusinessErrors.notFound(
+        StudyConfigServerException exception = StudyConfigServerException.notFound(
                 "spreadsheetColumn", "column-id", "SpreadsheetColumn not found with id: column-id");
 
         assertThat(exception.getBusinessErrorCode().value()).isEqualTo("studyConfig.spreadsheetColumn.notFound");
         assertThat(handler.mapStatus(exception.getBusinessErrorCode())).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(exception.getMessage()).isEqualTo("SpreadsheetColumn not found with id: column-id");
         assertThat(exception.getBusinessErrorValues()).containsExactlyEntriesOf(Map.of("elementId", "column-id"));
+        assertThatThrownBy(() -> StudyConfigServerException.notFound("spreadsheetColumn", null, "detail"))
+                .isInstanceOf(NullPointerException.class);
     }
 
     @Test
     void rejectsUnstableNotFoundResourceIdentifiers() {
-        assertThatThrownBy(() -> StudyConfigBusinessErrors.notFound("user provided value"))
+        assertThatThrownBy(() -> StudyConfigBusinessErrorCodeFactory.notFound("user provided value"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void preservesExistingSharedErrorCodeAndStatus() {
-        assertThat(StudyConfigBusinessErrors.FAIL_TO_READ_CONFIG.value()).isEqualTo("studyConfig.failToReadConfig");
-        assertThat(handler.mapStatus(StudyConfigBusinessErrors.FAIL_TO_READ_CONFIG)).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-        assertThat(new StudyConfigServerException(StudyConfigBusinessErrors.FAIL_TO_READ_CONFIG).getMessage()).isEqualTo("FAIL_TO_READ_CONFIG");
+        StudyConfigBusinessErrorCode error = StudyConfigBusinessErrorCodeFactory.failToReadConfig();
+        assertThat(error.value()).isEqualTo("studyConfig.failToReadConfig");
+        assertThat(handler.mapStatus(error)).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(new StudyConfigServerException(error).getMessage()).isEqualTo("FAIL_TO_READ_CONFIG");
     }
 }

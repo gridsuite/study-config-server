@@ -13,13 +13,13 @@ import org.gridsuite.studyconfig.server.constants.SortDirection;
 import org.gridsuite.studyconfig.server.dto.*;
 import org.gridsuite.studyconfig.server.entities.*;
 import org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode;
+import org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCodeFactory;
 import org.gridsuite.studyconfig.server.error.StudyConfigServerException;
 import org.gridsuite.studyconfig.server.mapper.SpreadsheetConfigMapper;
 import org.gridsuite.studyconfig.server.repositories.SpreadsheetConfigCollectionRepository;
 import org.gridsuite.studyconfig.server.repositories.SpreadsheetConfigRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,9 +28,6 @@ import java.io.InputStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.FAIL_TO_READ_CONFIG;
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.notFound;
-
 /**
  * @author Achour BERRAHMA <achour.berrahma at rte-france.com>
  */
@@ -38,9 +35,9 @@ import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.n
 @RequiredArgsConstructor
 public class SpreadsheetConfigService {
 
-    private static final StudyConfigBusinessErrorCode WRONG_SPREADSHEET_CONFIG_ORDER = new StudyConfigBusinessErrorCode(
-            "studyConfig.wrongSpreadsheetConfigOrder", HttpStatus.INTERNAL_SERVER_ERROR, "WRONG_SPREADSHEET_CONFIG_ORDER");
-    private static final StudyConfigBusinessErrorCode SPREADSHEET_CONFIG_IN_COLLECTION_NOT_FOUND = notFound("spreadsheetConfigInCollection");
+    private static final StudyConfigBusinessErrorCode WRONG_SPREADSHEET_CONFIG_ORDER = StudyConfigBusinessErrorCodeFactory.internalServerError(
+            "studyConfig.wrongSpreadsheetConfigOrder", "WRONG_SPREADSHEET_CONFIG_ORDER");
+    private static final StudyConfigBusinessErrorCode SPREADSHEET_CONFIG_IN_COLLECTION_NOT_FOUND = StudyConfigBusinessErrorCodeFactory.notFound("spreadsheetConfigInCollection");
 
     private final SpreadsheetConfigRepository spreadsheetConfigRepository;
     private final SpreadsheetConfigCollectionRepository spreadsheetConfigCollectionRepository;
@@ -289,16 +286,16 @@ public class SpreadsheetConfigService {
     }
 
     private StudyConfigServerException spreadSheetColumnNotFound(UUID columnId) {
-        return notFound("spreadsheetColumn", columnId, String.format("SpreadsheetColumn not found with id: %s", columnId));
+        return StudyConfigServerException.notFound("spreadsheetColumn", columnId, String.format("SpreadsheetColumn not found with id: %s", columnId));
     }
 
     private StudyConfigServerException spreadsheetConfigNotFound(UUID spreadsheetConfigId) {
-        return notFound("spreadsheetConfig", spreadsheetConfigId,
+        return StudyConfigServerException.notFound("spreadsheetConfig", spreadsheetConfigId,
                 String.format("SpreadsheetConfig not found with id: %s", spreadsheetConfigId));
     }
 
     private StudyConfigServerException spreadsheetConfigCollectionNotFound(UUID collectionId) {
-        return notFound("spreadsheetConfigCollection", collectionId,
+        return StudyConfigServerException.notFound("spreadsheetConfigCollection", collectionId,
                 String.format("SpreadsheetConfigCollection not found with id: %s", collectionId));
     }
 
@@ -472,7 +469,7 @@ public class SpreadsheetConfigService {
             return createSpreadsheetConfigCollection(defaultCollection);
         } catch (IOException e) {
             String message = Objects.toString(e.getMessage(), e.getClass().getSimpleName());
-            throw new StudyConfigServerException(FAIL_TO_READ_CONFIG,
+            throw new StudyConfigServerException(StudyConfigBusinessErrorCodeFactory.failToReadConfig(),
                     String.format("Failed to read default spreadsheet config collection with message %s", message),
                     Map.of("message", message, "type", "spreadsheet"), e);
         }

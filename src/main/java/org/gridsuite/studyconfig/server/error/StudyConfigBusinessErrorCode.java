@@ -12,6 +12,10 @@ import org.springframework.http.HttpStatus;
 import java.util.Objects;
 
 /**
+ * Immutable description of a study-config business error, including its stable code, HTTP status, and default detail.
+ * Implements the shared {@link BusinessErrorCode} contract so the common exception handler can serialize the code.
+ * The default detail is used when an exception is created without an explicit message.
+ *
  * @author Etienne Lesot <etienne.lesot at rte-france.com>
  */
 public record StudyConfigBusinessErrorCode(String value, HttpStatus status, String defaultDetail) implements BusinessErrorCode {

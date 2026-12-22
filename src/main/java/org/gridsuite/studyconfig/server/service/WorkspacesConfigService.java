@@ -14,12 +14,12 @@ import org.gridsuite.studyconfig.server.entities.workspace.PanelEntity;
 import org.gridsuite.studyconfig.server.entities.workspace.WorkspaceEntity;
 import org.gridsuite.studyconfig.server.entities.workspace.WorkspacesConfigEntity;
 import org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode;
+import org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCodeFactory;
 import org.gridsuite.studyconfig.server.error.StudyConfigServerException;
 import org.gridsuite.studyconfig.server.repositories.WorkspaceRepository;
 import org.gridsuite.studyconfig.server.repositories.WorkspacesConfigRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,15 +29,12 @@ import java.util.*;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.FAIL_TO_READ_CONFIG;
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrors.notFound;
-
 @Service
 @RequiredArgsConstructor
 public class WorkspacesConfigService {
 
-    private static final StudyConfigBusinessErrorCode PANEL_IS_NOT_NAD_PANEL = new StudyConfigBusinessErrorCode(
-            "studyConfig.panelIsNoTNadPanel", HttpStatus.BAD_REQUEST, "PANEL_IS_NOT_NAD_PANEL");
+    private static final StudyConfigBusinessErrorCode PANEL_IS_NOT_NAD_PANEL = StudyConfigBusinessErrorCodeFactory.badRequest(
+            "studyConfig.panelIsNoTNadPanel", "PANEL_IS_NOT_NAD_PANEL");
     private final WorkspacesConfigRepository workspacesConfigRepository;
     private final WorkspaceRepository workspaceRepository;
     private final WorkspaceNADConfigService workspaceNADConfigService;
@@ -176,21 +173,21 @@ public class WorkspacesConfigService {
 
     private WorkspacesConfigEntity findWorkspacesConfig(UUID configId) {
         return workspacesConfigRepository.findById(configId)
-            .orElseThrow(() -> notFound("workspacesConfig", configId,
+            .orElseThrow(() -> StudyConfigServerException.notFound("workspacesConfig", configId,
                     String.format("WorkspacesConfig not found with id: %s", configId)));
     }
 
     private WorkspaceEntity findWorkspace(UUID configId, UUID workspaceId) {
         WorkspacesConfigEntity config = findWorkspacesConfig(configId);
         return config.getWorkspace(workspaceId)
-            .orElseThrow(() -> notFound("workspace", workspaceId,
+            .orElseThrow(() -> StudyConfigServerException.notFound("workspace", workspaceId,
                     String.format("Workspace not found with id: %s", workspaceId)));
     }
 
     private NADPanelEntity findNadPanel(UUID configId, UUID workspaceId, UUID panelId) {
         WorkspaceEntity workspace = findWorkspace(configId, workspaceId);
         PanelEntity panel = workspace.getPanel(panelId)
-            .orElseThrow(() -> notFound("panel", panelId, String.format("Panel not found with id: %s", panelId)));
+            .orElseThrow(() -> StudyConfigServerException.notFound("panel", panelId, String.format("Panel not found with id: %s", panelId)));
         if (!panel.isNad()) {
             throw new StudyConfigServerException(PANEL_IS_NOT_NAD_PANEL,
                     String.format("Panel is not a NAD panel: %s", panelId), Map.of("panelId", panelId));
@@ -204,7 +201,7 @@ public class WorkspacesConfigService {
             return workspacesConfigRepository.save(new WorkspacesConfigEntity(defaultConfig)).getId();
         } catch (IOException e) {
             String message = Objects.toString(e.getMessage(), e.getClass().getSimpleName());
-            throw new StudyConfigServerException(FAIL_TO_READ_CONFIG,
+            throw new StudyConfigServerException(StudyConfigBusinessErrorCodeFactory.failToReadConfig(),
                     String.format("Failed to read default workspaces config with message %s", message),
                     Map.of("message", message, "type", "workspace"), e); // 500 Internal Server Error
         }
