@@ -41,6 +41,12 @@ public class StudyConfigServerException extends AbstractBusinessException {
         this.businessErrorValues = businessErrorValues != null ? Map.copyOf(businessErrorValues) : Map.of();
     }
 
+    public StudyConfigServerException(StudyConfigBusinessErrorCode errorCode, String message, Map<String, Object> businessErrorValues, Throwable cause) {
+        super(Objects.requireNonNull(message, "message must not be null"), Objects.requireNonNull(cause, "cause must not be null"));
+        this.errorCode = Objects.requireNonNull(errorCode, "errorCode must not be null");
+        this.businessErrorValues = businessErrorValues != null ? Map.copyOf(businessErrorValues) : Map.of();
+    }
+
     @Override
     public @NonNull StudyConfigBusinessErrorCode getBusinessErrorCode() {
         return errorCode;

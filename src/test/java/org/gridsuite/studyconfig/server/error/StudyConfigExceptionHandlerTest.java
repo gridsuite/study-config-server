@@ -64,11 +64,32 @@ class StudyConfigExceptionHandlerTest {
     }
 
     @Test
-    void preservesExistingSharedErrorCodesAndStatuses() {
-        assertThat(StudyConfigBusinessErrors.ELEMENT_NOT_FOUND.value()).isEqualTo("studyConfig.element.notFound");
-        assertThat(handler.mapStatus(StudyConfigBusinessErrors.ELEMENT_NOT_FOUND)).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(new StudyConfigServerException(StudyConfigBusinessErrors.ELEMENT_NOT_FOUND).getMessage()).isEqualTo("ELEMENT_NOT_FOUND");
+    void createsNotFoundDescriptorsForStableResourceIdentifiers() {
+        StudyConfigBusinessErrorCode error = StudyConfigBusinessErrors.notFound("spreadsheetColumn");
 
+        assertThat(error.value()).isEqualTo("studyConfig.spreadsheetColumn.notFound");
+        assertThat(handler.mapStatus(error)).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void createsNotFoundExceptionWithElementId() {
+        StudyConfigServerException exception = StudyConfigBusinessErrors.notFound(
+                "spreadsheetColumn", "column-id", "SpreadsheetColumn not found with id: column-id");
+
+        assertThat(exception.getBusinessErrorCode().value()).isEqualTo("studyConfig.spreadsheetColumn.notFound");
+        assertThat(handler.mapStatus(exception.getBusinessErrorCode())).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(exception.getMessage()).isEqualTo("SpreadsheetColumn not found with id: column-id");
+        assertThat(exception.getBusinessErrorValues()).containsExactlyEntriesOf(Map.of("elementId", "column-id"));
+    }
+
+    @Test
+    void rejectsUnstableNotFoundResourceIdentifiers() {
+        assertThatThrownBy(() -> StudyConfigBusinessErrors.notFound("user provided value"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void preservesExistingSharedErrorCodeAndStatus() {
         assertThat(StudyConfigBusinessErrors.FAIL_TO_READ_CONFIG.value()).isEqualTo("studyConfig.failToReadConfig");
         assertThat(handler.mapStatus(StudyConfigBusinessErrors.FAIL_TO_READ_CONFIG)).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(new StudyConfigServerException(StudyConfigBusinessErrors.FAIL_TO_READ_CONFIG).getMessage()).isEqualTo("FAIL_TO_READ_CONFIG");

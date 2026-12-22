@@ -8,13 +8,26 @@ package org.gridsuite.studyconfig.server.error;
 
 import org.springframework.http.HttpStatus;
 
-public final class StudyConfigBusinessErrors {
+import java.util.Map;
+import java.util.Objects;
 
-    public static final StudyConfigBusinessErrorCode ELEMENT_NOT_FOUND = new StudyConfigBusinessErrorCode(
-            "studyConfig.element.notFound", HttpStatus.NOT_FOUND, "ELEMENT_NOT_FOUND");
+public final class StudyConfigBusinessErrors {
 
     public static final StudyConfigBusinessErrorCode FAIL_TO_READ_CONFIG = new StudyConfigBusinessErrorCode(
             "studyConfig.failToReadConfig", HttpStatus.INTERNAL_SERVER_ERROR, "FAIL_TO_READ_CONFIG");
+
+    public static StudyConfigBusinessErrorCode notFound(String resource) {
+        Objects.requireNonNull(resource, "resource must not be null");
+        if (!resource.matches("[A-Za-z][A-Za-z0-9]*")) {
+            throw new IllegalArgumentException("resource must be a stable code identifier");
+        }
+        return new StudyConfigBusinessErrorCode("studyConfig." + resource + ".notFound", HttpStatus.NOT_FOUND, resource + " not found");
+    }
+
+    public static StudyConfigServerException notFound(String resource, Object elementId, String detail) {
+        Objects.requireNonNull(elementId, "elementId must not be null");
+        return new StudyConfigServerException(notFound(resource), detail, Map.of("elementId", elementId));
+    }
 
     private StudyConfigBusinessErrors() {
     }
