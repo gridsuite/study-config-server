@@ -17,7 +17,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Map;
 import java.util.UUID;
+
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND;
 
 /**
  * @author David BRAQUART <david.braquart at rte-france.com>
@@ -97,6 +100,7 @@ public class NetworkVisualizationsParamService {
     }
 
     private StudyConfigServerException notFoundException(UUID id) {
-        return StudyConfigServerException.notFound("networkVisualizationParam", id, String.format("NetworkVisualizationParam not found with id: %s", id));
+        return new StudyConfigServerException(ELEMENT_NOT_FOUND, String.format("NetworkVisualizationParam not found with id: %s", id),
+                Map.of("elementId", id, "element", "NetworkVisualizationParam"));
     }
 }
