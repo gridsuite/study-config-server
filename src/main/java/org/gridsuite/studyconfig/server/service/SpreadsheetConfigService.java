@@ -27,8 +27,8 @@ import java.io.InputStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND;
 import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.FAIL_TO_READ_CONFIG;
+import static org.gridsuite.studyconfig.server.error.StudyConfigBusinessErrorCode.SPREADSHEET_CONFIG_NOT_FOUND_IN_COLLECTION;
 
 /**
  * @author Achour BERRAHMA <achour.berrahma at rte-france.com>
@@ -182,7 +182,7 @@ public class SpreadsheetConfigService {
     @Transactional(readOnly = true)
     public SpreadsheetConfigCollectionInfos getSpreadsheetConfigCollection(UUID id) {
         SpreadsheetConfigCollectionEntity entity = spreadsheetConfigCollectionRepository.findById(id)
-                .orElseThrow(() -> spreadSheetConfigNotFound(id));
+                .orElseThrow(() -> spreadSheetConfigCollectionNotFound(id));
         return new SpreadsheetConfigCollectionInfos(entity.getId(), entity.getSpreadsheetConfigs().stream()
                 .map(SpreadsheetConfigMapper::toDto)
                 .toList(), entity.getNodeAliases());
@@ -191,7 +191,7 @@ public class SpreadsheetConfigService {
     @Transactional
     public void deleteSpreadsheetConfigCollection(UUID id) {
         if (!spreadsheetConfigCollectionRepository.existsById(id)) {
-            throw spreadSheetConfigNotFound(id);
+            throw spreadSheetConfigCollectionNotFound(id);
         }
         spreadsheetConfigCollectionRepository.deleteById(id);
     }
@@ -199,7 +199,7 @@ public class SpreadsheetConfigService {
     @Transactional
     public void updateSpreadsheetConfigCollection(UUID id, SpreadsheetConfigCollectionInfos dto) {
         SpreadsheetConfigCollectionEntity entity = spreadsheetConfigCollectionRepository.findById(id)
-                .orElseThrow(() -> spreadSheetConfigNotFound(id));
+                .orElseThrow(() -> spreadSheetConfigCollectionNotFound(id));
 
         entity.getSpreadsheetConfigs().clear();
         entity.getSpreadsheetConfigs().addAll(dto.spreadsheetConfigs().stream()
@@ -211,7 +211,7 @@ public class SpreadsheetConfigService {
     @Transactional
     public void updateSpreadsheetConfigCollectionWithConfigs(UUID id, List<UUID> configUuids) {
         SpreadsheetConfigCollectionEntity entity = spreadsheetConfigCollectionRepository.findById(id)
-                .orElseThrow(() -> spreadSheetConfigNotFound(id));
+                .orElseThrow(() -> spreadSheetConfigCollectionNotFound(id));
 
         entity.getSpreadsheetConfigs().clear();
         entity.getSpreadsheetConfigs().addAll(configUuids.stream()
@@ -222,9 +222,9 @@ public class SpreadsheetConfigService {
     @Transactional
     public void appendSpreadsheetConfigCollection(UUID id, UUID sourceCollectionId) {
         SpreadsheetConfigCollectionEntity targetEntity = spreadsheetConfigCollectionRepository.findById(id)
-                .orElseThrow(() -> spreadSheetConfigNotFound(id));
+                .orElseThrow(() -> spreadSheetConfigCollectionNotFound(id));
         SpreadsheetConfigCollectionEntity sourceEntity = spreadsheetConfigCollectionRepository.findById(sourceCollectionId)
-                .orElseThrow(() -> spreadSheetConfigNotFound(sourceCollectionId));
+                .orElseThrow(() -> spreadSheetConfigCollectionNotFound(sourceCollectionId));
         // Make sure names are unique in the merged collection
         Set<String> targetNames = targetEntity.getSpreadsheetConfigs().stream().map(SpreadsheetConfigEntity::getName).collect(Collectors.toSet());
         Set<String> sourceNames = sourceEntity.getSpreadsheetConfigs().stream().map(SpreadsheetConfigEntity::getName).collect(Collectors.toSet());
@@ -256,7 +256,7 @@ public class SpreadsheetConfigService {
     @Transactional
     public UUID duplicateSpreadsheetConfigCollection(UUID id) {
         SpreadsheetConfigCollectionEntity entity = spreadsheetConfigCollectionRepository.findById(id)
-                .orElseThrow(() -> spreadSheetConfigNotFound(id));
+                .orElseThrow(() -> spreadSheetConfigCollectionNotFound(id));
 
         SpreadsheetConfigCollectionEntity duplicate = new SpreadsheetConfigCollectionEntity();
         duplicate.setSpreadsheetConfigs(entity.getSpreadsheetConfigs().stream()
@@ -284,14 +284,20 @@ public class SpreadsheetConfigService {
     }
 
     private StudyConfigServerException spreadSheetColumnNotFound(UUID columnId) {
-        return new StudyConfigServerException(StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND,
-                String.format("SpreadsheetColumn not found with id: %s", columnId), Map.of("columnId", columnId, "element", "spreedSheet column"));
+        return new StudyConfigServerException(StudyConfigBusinessErrorCode.SPREADSHEET_COLUMN_NOT_FOUND,
+                String.format("SpreadsheetColumn not found with id: %s", columnId), Map.of("columnId", columnId));
     }
 
     private StudyConfigServerException spreadSheetConfigNotFound(UUID spreadsheetConfigId) {
-        return new StudyConfigServerException(StudyConfigBusinessErrorCode.ELEMENT_NOT_FOUND,
+        return new StudyConfigServerException(StudyConfigBusinessErrorCode.SPREADSHEET_CONFIG_NOT_FOUND,
+                String.format("SpreadsheetConfig not found with id: %s", spreadsheetConfigId),
+                Map.of("spreadsheetConfigId", spreadsheetConfigId));
+    }
+
+    private StudyConfigServerException spreadSheetConfigCollectionNotFound(UUID spreadsheetConfigId) {
+        return new StudyConfigServerException(StudyConfigBusinessErrorCode.SPREADSHEET_CONFIG_COLLECTION_NOT_FOUND,
                 String.format("SpreadsheetConfigCollection not found with id: %s", spreadsheetConfigId),
-                Map.of("elementId", spreadsheetConfigId, "element", "Spreadsheet Config"));
+                Map.of("spreadsheetConfigId", spreadsheetConfigId));
     }
 
     @Transactional(readOnly = true)
@@ -472,7 +478,7 @@ public class SpreadsheetConfigService {
     @Transactional
     public UUID addSpreadsheetConfigToCollection(UUID collectionId, SpreadsheetConfigInfos dto) {
         SpreadsheetConfigCollectionEntity collection = spreadsheetConfigCollectionRepository.findById(collectionId)
-            .orElseThrow(() -> spreadSheetConfigNotFound(collectionId));
+            .orElseThrow(() -> spreadSheetConfigCollectionNotFound(collectionId));
 
         SpreadsheetConfigEntity newConfig = SpreadsheetConfigMapper.toEntity(dto);
         collection.getSpreadsheetConfigs().add(newConfig);
@@ -483,13 +489,12 @@ public class SpreadsheetConfigService {
     @Transactional
     public void removeSpreadsheetConfigFromCollection(UUID collectionId, UUID configId) {
         SpreadsheetConfigCollectionEntity collection = spreadsheetConfigCollectionRepository.findById(collectionId)
-            .orElseThrow(() -> spreadSheetConfigNotFound(collectionId));
+            .orElseThrow(() -> spreadSheetConfigCollectionNotFound(collectionId));
 
         boolean removed = collection.getSpreadsheetConfigs().removeIf(config -> config.getId().equals(configId));
         if (!removed) {
-            throw new StudyConfigServerException(ELEMENT_NOT_FOUND,
-                    String.format("Spreadsheet configuration %s not found in collection", configId),
-                    Map.of("elementId", configId, "element", "Spreadsheet configuration"));
+            throw new StudyConfigServerException(SPREADSHEET_CONFIG_NOT_FOUND_IN_COLLECTION,
+                    "Spreadsheet configuration not found in collection");
         }
         spreadsheetConfigCollectionRepository.save(collection);
     }
@@ -497,7 +502,7 @@ public class SpreadsheetConfigService {
     @Transactional
     public void reorderSpreadsheetConfigs(UUID collectionId, List<UUID> newOrder) {
         SpreadsheetConfigCollectionEntity collection = spreadsheetConfigCollectionRepository.findById(collectionId)
-                .orElseThrow(() -> spreadSheetConfigNotFound(collectionId));
+                .orElseThrow(() -> spreadSheetConfigCollectionNotFound(collectionId));
 
         // Validate inputs
         Set<UUID> existingIds = collection.getSpreadsheetConfigs().stream()
