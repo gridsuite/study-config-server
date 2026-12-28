@@ -104,7 +104,7 @@ public class WorkspacesConfigService {
 
     private UUID createPanel(WorkspaceEntity workspace, PanelInfos panelDto) {
         if (panelDto instanceof NADPanelInfos nadPanelDto) {
-            nadPanelDto.setCurrentNadConfigUuid(createNadConfig(nadPanelDto.getNadConfig()));
+            nadPanelDto.setCurrentNadConfigUuid(workspaceNADConfigService.createNadConfig(nadPanelDto.getNadConfig()));
         }
         PanelEntity panel = PanelEntity.toEntity(panelDto);
         workspace.getPanels().add(panel);
@@ -143,14 +143,8 @@ public class WorkspacesConfigService {
 
     private void replaceNadConfig(NADPanelEntity nadPanel, Map<String, Object> nadConfig) {
         UUID replacedNadConfigUuid = nadPanel.getCurrentNadConfigUuid();
-        nadPanel.setCurrentNadConfigUuid(createNadConfig(nadConfig));
+        nadPanel.setCurrentNadConfigUuid(workspaceNADConfigService.createNadConfig(nadConfig));
         workspaceNADConfigService.deleteNadConfig(replacedNadConfigUuid);
-    }
-
-    private UUID createNadConfig(Map<String, Object> nadConfig) {
-        Map<String, Object> newNadConfig = new HashMap<>(Objects.requireNonNullElse(nadConfig, Map.of()));
-        newNadConfig.remove("id");
-        return workspaceNADConfigService.createNadConfig(newNadConfig);
     }
 
     private WorkspacesConfigEntity findWorkspacesConfig(UUID configId) {

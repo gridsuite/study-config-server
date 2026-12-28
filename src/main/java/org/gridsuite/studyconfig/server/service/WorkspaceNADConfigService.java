@@ -7,6 +7,7 @@
 package org.gridsuite.studyconfig.server.service;
 
 import lombok.RequiredArgsConstructor;
+import org.gridsuite.studyconfig.server.dto.workspace.NADPanelInfos;
 import org.gridsuite.studyconfig.server.entities.workspace.NADPanelEntity;
 import org.gridsuite.studyconfig.server.entities.workspace.WorkspaceEntity;
 import org.springframework.stereotype.Service;
@@ -35,8 +36,24 @@ public class WorkspaceNADConfigService {
         }
     }
 
+    /**
+     * Sets in each NAD panel the content of its NAD config
+     */
+    public void loadNadConfigs(List<NADPanelInfos> nadPanels) {
+        nadPanels.forEach(nadPanel -> nadPanel.setNadConfig(singleLineDiagramService.getNadConfig(nadPanel.getCurrentNadConfigUuid())));
+    }
+
+    /**
+     * Gives each NAD panel its own new NAD config, created from the content it holds
+     */
+    public void createNadConfigs(List<NADPanelInfos> nadPanels) {
+        nadPanels.forEach(nadPanel -> nadPanel.setCurrentNadConfigUuid(createNadConfig(nadPanel.getNadConfig())));
+    }
+
     public UUID createNadConfig(Map<String, Object> nadConfigData) {
-        return singleLineDiagramService.createNadConfig(nadConfigData);
+        Map<String, Object> newNadConfig = new HashMap<>(Objects.requireNonNullElse(nadConfigData, Map.of()));
+        newNadConfig.remove("id");
+        return singleLineDiagramService.createNadConfig(newNadConfig);
     }
 
     public void deleteNadConfig(UUID nadConfigUuid) {

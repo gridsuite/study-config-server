@@ -6,6 +6,7 @@
  */
 package org.gridsuite.studyconfig.server.service;
 
+import org.gridsuite.studyconfig.server.dto.workspace.NADPanelInfos;
 import org.gridsuite.studyconfig.server.dto.workspace.WorkspaceInfos;
 import org.gridsuite.studyconfig.server.entities.workspace.WorkspaceEntity;
 import org.gridsuite.studyconfig.server.repositories.WorkspaceRepository;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -28,9 +30,36 @@ public class WorkspaceService {
         this.workspaceRepository = workspaceRepository;
     }
 
+    /**
+     * @return the workspace with the content of its NAD configs, enough to create it again with {@link #createWorkspace}
+     */
     @Transactional(readOnly = true)
     public WorkspaceInfos getWorkspace(UUID workspaceId) {
-        return getWorkspaceEntity(workspaceId).toDto();
+        WorkspaceInfos workspace = getWorkspaceEntity(workspaceId).toDto();
+        workspaceNADConfigService.loadNadConfigs(getNadPanels(workspace));
+        return workspace;
+    }
+
+    /**
+     * Creates a workspace from its content. The panels and the NAD configs get new ids, since the given ones may still be used.
+     */
+    @Transactional
+    public UUID createWorkspace(WorkspaceInfos workspace) {
+        List<NADPanelInfos> nadPanels = getNadPanels(workspace);
+        // Otherwise the NADs would silently be created empty
+        if (nadPanels.stream().anyMatch(nadPanel -> nadPanel.getNadConfig() == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid workspace: the content of a NAD config is missing");
+        }
+        workspaceNADConfigService.createNadConfigs(nadPanels);
+        // The duplication gives new ids to the panels, and updates the links from the SLD panels to their NAD panel
+        return workspaceRepository.save(new WorkspaceEntity(workspace).duplicate()).getId();
+    }
+
+    private static List<NADPanelInfos> getNadPanels(WorkspaceInfos workspace) {
+        return workspace.panels().stream()
+            .filter(NADPanelInfos.class::isInstance)
+            .map(NADPanelInfos.class::cast)
+            .toList();
     }
 
     private WorkspaceEntity getWorkspaceEntity(UUID workspaceId) {
