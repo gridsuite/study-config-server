@@ -445,7 +445,7 @@ class WorkspacesConfigControllerTest extends AbstractWorkspaceTestBase {
                 configId, workspaceWithPanelsId, treePanelId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
-            .andExpect(status().isInternalServerError());
+            .andExpect(status().isBadRequest());
     }
 
     @Test
