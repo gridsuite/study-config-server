@@ -80,7 +80,7 @@ class StudyConfigExceptionHandlerTest {
         UUID columnId = UUID.randomUUID();
         Map<String, Object> errorValues = Map.of("columnId", columnId);
         StudyConfigServerException exception = new StudyConfigServerException(SPREADSHEET_COLUMN_NOT_FOUND,
-                "SpreadsheetColumn not found with id: " + columnId, errorValues);
+                "The spreadsheet column with ID " + columnId + " was not found.", errorValues);
 
         var response = handler.handleStudyConfigServerException(exception, new MockHttpServletRequest("GET", "/test"));
 
@@ -88,14 +88,14 @@ class StudyConfigExceptionHandlerTest {
         PowsyblWsProblemDetail problemDetail = response.getBody();
         assertThat(problemDetail).isNotNull();
         assertThat(problemDetail.getBusinessErrorCode()).isEqualTo("studyConfig.spreadsheetColumn.notFound");
-        assertThat(problemDetail.getDetail()).isEqualTo("SpreadsheetColumn not found with id: " + columnId);
+        assertThat(problemDetail.getDetail()).isEqualTo("The spreadsheet column with ID " + columnId + " was not found.");
         assertThat(problemDetail.getBusinessErrorValues()).containsExactlyEntriesOf(errorValues);
     }
 
     @Test
     void buildsProblemDetailWithoutValues() {
         StudyConfigServerException exception = new StudyConfigServerException(SPREADSHEET_CONFIG_NOT_FOUND_IN_COLLECTION,
-                "Spreadsheet configuration not found in collection");
+                "The spreadsheet configuration was not found in the collection.");
 
         var response = handler.handleStudyConfigServerException(exception, new MockHttpServletRequest("DELETE", "/test"));
 

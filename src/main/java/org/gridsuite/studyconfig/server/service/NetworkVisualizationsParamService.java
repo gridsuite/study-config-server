@@ -100,7 +100,7 @@ public class NetworkVisualizationsParamService {
     }
 
     private StudyConfigServerException notFoundException(UUID id) {
-        return new StudyConfigServerException(NETWORK_VISUALIZATION_PARAM_NOT_FOUND, String.format("NetworkVisualizationParam not found with id: %s", id),
+        return new StudyConfigServerException(NETWORK_VISUALIZATION_PARAM_NOT_FOUND, String.format("The network visualization parameter with ID %s was not found.", id),
                 Map.of("parametersId", id));
     }
 }

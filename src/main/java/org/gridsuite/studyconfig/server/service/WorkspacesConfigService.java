@@ -174,25 +174,25 @@ public class WorkspacesConfigService {
     private WorkspacesConfigEntity findWorkspacesConfig(UUID configId) {
         return workspacesConfigRepository.findById(configId)
             .orElseThrow(() -> new StudyConfigServerException(StudyConfigBusinessErrorCode.WORKSPACES_CONFIG_NOT_FOUND,
-                    String.format("WorkspacesConfig not found with id: %s", configId), Map.of("workspacesConfigId", configId)));
+                    String.format("The workspace configuration with ID %s was not found.", configId), Map.of("workspacesConfigId", configId)));
     }
 
     private WorkspaceEntity findWorkspace(UUID configId, UUID workspaceId) {
         WorkspacesConfigEntity config = findWorkspacesConfig(configId);
         return config.getWorkspace(workspaceId)
             .orElseThrow(() -> new StudyConfigServerException(StudyConfigBusinessErrorCode.WORKSPACES_NOT_FOUND,
-                    String.format("Workspaces not found with id: %s", workspaceId), Map.of("workspacesId", workspaceId)));
+                    String.format("The workspace with ID %s was not found.", workspaceId), Map.of("workspacesId", workspaceId)));
     }
 
     private NADPanelEntity findNadPanel(UUID configId, UUID workspaceId, UUID panelId) {
         WorkspaceEntity workspace = findWorkspace(configId, workspaceId);
         PanelEntity panel = workspace.getPanel(panelId)
             .orElseThrow(() -> new StudyConfigServerException(StudyConfigBusinessErrorCode.PANEL_NOT_FOUND,
-                    String.format("Panel not found with id: %s", panelId),
+                    String.format("The panel with ID %s was not found.", panelId),
                     Map.of("panelId", panelId)));
         if (!panel.isNad()) {
             throw new StudyConfigServerException(PANEL_IS_NOT_NAD_PANEL,
-                    String.format("Panel is not a NAD panel: %s", panelId), Map.of("panelId", panelId));
+                    String.format("Panel with ID %s is not a NAD panel.", panelId), Map.of("panelId", panelId));
         }
         return (NADPanelEntity) panel;
     }
@@ -203,7 +203,7 @@ public class WorkspacesConfigService {
             return workspacesConfigRepository.save(new WorkspacesConfigEntity(defaultConfig)).getId();
         } catch (IOException e) {
             throw new StudyConfigServerException(FAIL_TO_READ_CONFIG,
-                    String.format("Failed to read default workspaces config with message %s", e.getMessage()),
+                    String.format("Failed to read the default %s configuration: %s", "workspace", e.getMessage()),
                     Map.of("message", e.getMessage(), "type", "workspace")); // 500 Internal Server Error
         }
     }

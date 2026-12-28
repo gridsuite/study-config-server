@@ -54,20 +54,20 @@ class StudyConfigSpecificErrorsTest {
         when(configRepository.findById(configId)).thenReturn(Optional.empty());
         assertBusinessError(() -> service.getSpreadsheetConfig(configId), SPREADSHEET_CONFIG_NOT_FOUND,
                 "studyConfig.spreadsheetConfig.notFound", HttpStatus.NOT_FOUND,
-                "SpreadsheetConfig not found with id: " + configId, Map.of("spreadsheetConfigId", configId));
+                "The spreadsheet configuration with ID " + configId + " was not found.", Map.of("spreadsheetConfigId", configId));
 
         UUID collectionId = UUID.randomUUID();
         when(collectionRepository.findById(collectionId)).thenReturn(Optional.empty());
         assertBusinessError(() -> service.getSpreadsheetConfigCollection(collectionId), SPREADSHEET_CONFIG_COLLECTION_NOT_FOUND,
                 "studyConfig.spreadsheetConfigCollection.notFound", HttpStatus.NOT_FOUND,
-                "SpreadsheetConfigCollection not found with id: " + collectionId, Map.of("spreadsheetConfigId", collectionId));
+                "The spreadsheet configuration collection with ID " + collectionId + " was not found.", Map.of("spreadsheetConfigId", collectionId));
 
         UUID columnConfigId = UUID.randomUUID();
         UUID columnId = UUID.randomUUID();
         when(configRepository.findById(columnConfigId)).thenReturn(Optional.of(SpreadsheetConfigEntity.builder().columns(new ArrayList<>()).build()));
         assertBusinessError(() -> service.getColumn(columnConfigId, columnId), SPREADSHEET_COLUMN_NOT_FOUND,
                 "studyConfig.spreadsheetColumn.notFound", HttpStatus.NOT_FOUND,
-                "SpreadsheetColumn not found with id: " + columnId, Map.of("columnId", columnId));
+                "The spreadsheet column with ID " + columnId + " was not found.", Map.of("columnId", columnId));
     }
 
     @Test
@@ -81,7 +81,25 @@ class StudyConfigSpecificErrorsTest {
 
         assertBusinessError(() -> service.removeSpreadsheetConfigFromCollection(collectionId, configId), SPREADSHEET_CONFIG_NOT_FOUND_IN_COLLECTION,
                 "studyConfig.spreadsheetConfig.notFoundInCollection", HttpStatus.NOT_FOUND,
-                "Spreadsheet configuration not found in collection", Map.of());
+                "The spreadsheet configuration was not found in the collection.", Map.of());
+    }
+
+    @Test
+    void reportsReadableMessageForWrongSpreadsheetConfigOrder() {
+        SpreadsheetConfigCollectionRepository collectionRepository = mock(SpreadsheetConfigCollectionRepository.class);
+        SpreadsheetConfigService service = new SpreadsheetConfigService(mock(SpreadsheetConfigRepository.class), collectionRepository, new ObjectMapper());
+        UUID collectionId = UUID.randomUUID();
+        UUID existingConfigId = UUID.randomUUID();
+        UUID unknownConfigId = UUID.randomUUID();
+        SpreadsheetConfigEntity existingConfig = mock(SpreadsheetConfigEntity.class);
+        when(existingConfig.getId()).thenReturn(existingConfigId);
+        SpreadsheetConfigCollectionEntity collection = mock(SpreadsheetConfigCollectionEntity.class);
+        when(collection.getSpreadsheetConfigs()).thenReturn(List.of(existingConfig));
+        when(collectionRepository.findById(collectionId)).thenReturn(Optional.of(collection));
+
+        assertBusinessError(() -> service.reorderSpreadsheetConfigs(collectionId, List.of(unknownConfigId)), WRONG_SPREADSHEET_CONFIG_ORDER,
+                "studyConfig.wrongSpreadsheetConfigOrder", HttpStatus.INTERNAL_SERVER_ERROR,
+                "The new order must contain exactly the same spreadsheet configurations as the collection.", Map.of());
     }
 
     @Test
@@ -94,14 +112,14 @@ class StudyConfigSpecificErrorsTest {
         when(workspacesConfigRepository.findById(missingConfigId)).thenReturn(Optional.empty());
         assertBusinessError(() -> workspacesService.getWorkspacesMetadata(missingConfigId), WORKSPACES_CONFIG_NOT_FOUND,
                 "studyConfig.workspacesConfig.notFound", HttpStatus.NOT_FOUND,
-                "WorkspacesConfig not found with id: " + missingConfigId, Map.of("workspacesConfigId", missingConfigId));
+                "The workspace configuration with ID " + missingConfigId + " was not found.", Map.of("workspacesConfigId", missingConfigId));
 
         UUID configId = UUID.randomUUID();
         UUID missingWorkspaceId = UUID.randomUUID();
         when(workspacesConfigRepository.findById(configId)).thenReturn(Optional.of(new WorkspacesConfigEntity(configId, new ArrayList<>())));
         assertBusinessError(() -> workspacesService.getWorkspace(configId, missingWorkspaceId), WORKSPACES_NOT_FOUND,
                 "studyConfig.workspaces.notFound", HttpStatus.NOT_FOUND,
-                "Workspaces not found with id: " + missingWorkspaceId, Map.of("workspacesId", missingWorkspaceId));
+                "The workspace with ID " + missingWorkspaceId + " was not found.", Map.of("workspacesId", missingWorkspaceId));
 
         UUID panelConfigId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
@@ -112,7 +130,7 @@ class StudyConfigSpecificErrorsTest {
         when(workspacesConfigRepository.findById(panelConfigId)).thenReturn(Optional.of(new WorkspacesConfigEntity(panelConfigId, List.of(workspace))));
         assertBusinessError(() -> workspacesService.saveNadConfig(panelConfigId, workspaceId, panelId, null), PANEL_NOT_FOUND,
                 "studyConfig.panel.notFound", HttpStatus.NOT_FOUND,
-                "Panel not found with id: " + panelId, Map.of("panelId", panelId));
+                "The panel with ID " + panelId + " was not found.", Map.of("panelId", panelId));
 
         NetworkVisualizationParamRepository parametersRepository = mock(NetworkVisualizationParamRepository.class);
         NetworkVisualizationsParamService parametersService = new NetworkVisualizationsParamService(parametersRepository);
@@ -120,7 +138,7 @@ class StudyConfigSpecificErrorsTest {
         when(parametersRepository.findById(parametersId)).thenReturn(Optional.empty());
         assertBusinessError(() -> parametersService.getParameters(parametersId), NETWORK_VISUALIZATION_PARAM_NOT_FOUND,
                 "studyConfig.networkVisualizationParam.notFound", HttpStatus.NOT_FOUND,
-                "NetworkVisualizationParam not found with id: " + parametersId, Map.of("parametersId", parametersId));
+                "The network visualization parameter with ID " + parametersId + " was not found.", Map.of("parametersId", parametersId));
     }
 
     private void assertBusinessError(Executable action, StudyConfigBusinessErrorCode expectedCode, String code, HttpStatus status,

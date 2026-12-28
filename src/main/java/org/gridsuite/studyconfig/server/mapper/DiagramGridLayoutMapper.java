@@ -76,7 +76,8 @@ public final class DiagramGridLayoutMapper {
                     .diagramPositions(convertDiagramPositionsMap(m.getDiagramPositions(), DiagramGridLayoutMapper::toDiagramPositionEntity))
                     .build();
             case null -> null;
-            default -> throw new StudyConfigServerException(UNKNOWN_DIAGRAM_LAYOUT, "Unknown diagram layout DTO type: " + dto.getClass(),
+            default -> throw new StudyConfigServerException(UNKNOWN_DIAGRAM_LAYOUT,
+                    "The diagram layout type " + dto.getClass().getSimpleName() + " is not supported.",
                     Map.of("type", dto.getClass().getName()));
         };
     }
@@ -106,7 +107,8 @@ public final class DiagramGridLayoutMapper {
                     .diagramPositions(convertDiagramPositionsMap(m.getDiagramPositions(), DiagramGridLayoutMapper::toDiagramPositionDto))
                     .build();
             case null -> null;
-            default -> throw new StudyConfigServerException(UNKNOWN_DIAGRAM_LAYOUT, "Unknown diagram layout entity type: " + entity.getClass(),
+            default -> throw new StudyConfigServerException(UNKNOWN_DIAGRAM_LAYOUT,
+                    "The diagram layout type " + entity.getClass().getSimpleName() + " is not supported.",
                     Map.of("type", entity.getClass().getName()));
         };
     }
