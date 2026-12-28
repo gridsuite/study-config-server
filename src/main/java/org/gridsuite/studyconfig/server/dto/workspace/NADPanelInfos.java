@@ -27,7 +27,7 @@ public class NADPanelInfos extends PanelInfos {
     @Schema(description = "The panel's own NAD config, the whole NAD it draws", accessMode = Schema.AccessMode.READ_ONLY)
     private UUID currentNadConfigUuid;
 
-    @Schema(description = "The NAD to show, in a new panel or in place of the one it shows", accessMode = Schema.AccessMode.WRITE_ONLY)
+    @Schema(description = "The NAD to show, in a new panel or in place of the one it shows. Only returned with a standalone workspace")
     private Map<String, Object> nadConfig;
 
     @Schema(description = "Navigation history")

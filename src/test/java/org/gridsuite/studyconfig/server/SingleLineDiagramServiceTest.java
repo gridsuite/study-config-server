@@ -62,6 +62,17 @@ class SingleLineDiagramServiceTest {
     }
 
     @Test
+    void getNadConfigShouldReturnContent() {
+        UUID id = UUID.randomUUID();
+
+        server.expect(method(HttpMethod.GET))
+                .andExpect(requestTo(BASE_URI + "v1/network-area-diagram/config/" + id))
+                .andRespond(withSuccess("{\"voltageLevelIds\":[\"vl1\"]}", MediaType.APPLICATION_JSON));
+
+        assertThat(singleLineDiagramService.getNadConfig(id)).isEqualTo(Map.of("voltageLevelIds", List.of("vl1")));
+    }
+
+    @Test
     void deleteNadConfigShouldDelete() {
         UUID id = UUID.randomUUID();
 

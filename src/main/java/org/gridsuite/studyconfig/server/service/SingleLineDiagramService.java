@@ -7,6 +7,7 @@
 package org.gridsuite.studyconfig.server.service;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -36,6 +37,13 @@ public class SingleLineDiagramService {
                                     RestClient restClient) {
         this.singleLineDiagramServerBaseUri = singleLineDiagramServerBaseUri;
         this.restClient = restClient;
+    }
+
+    public Map<String, Object> getNadConfig(UUID configUuid) {
+        String path = UriComponentsBuilder.newInstance()
+                .pathSegment(API_VERSION, NETWORK_AREA_DIAGRAM, CONFIG, configUuid.toString())
+                .toUriString();
+        return restClient.get().uri(singleLineDiagramServerBaseUri + path).retrieve().body(new ParameterizedTypeReference<>() { });
     }
 
     public UUID createNadConfig(Map<String, Object> nadConfigData) {

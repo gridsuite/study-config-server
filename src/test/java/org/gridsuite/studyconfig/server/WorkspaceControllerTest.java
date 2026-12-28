@@ -8,6 +8,8 @@ package org.gridsuite.studyconfig.server;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.powsybl.ws.commons.security.AllowAllAuthTestConfiguration;
+import org.gridsuite.studyconfig.server.dto.workspace.NADPanelInfos;
+import org.gridsuite.studyconfig.server.dto.workspace.SLDPanelInfos;
 import org.gridsuite.studyconfig.server.dto.workspace.WorkspaceInfos;
 import org.gridsuite.studyconfig.server.service.SingleLineDiagramService;
 import org.gridsuite.studyconfig.server.service.WorkspaceService;
@@ -16,10 +18,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -69,6 +75,71 @@ class WorkspaceControllerTest extends AbstractWorkspaceTestBase {
 
         mockMvc.perform(get(getWorkspacesBasePath() + "/{workspaceId}", nonExistentId))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testExportThenImportWorkspaceWithNadConfig() throws Exception {
+        NADPanelInfos sourceNad = (NADPanelInfos) workspaceService.getWorkspace(workspaceWithNadId).panels().get(0);
+        UUID sourceNadConfigId = sourceNad.getCurrentNadConfigUuid();
+        String filterId = UUID.randomUUID().toString();
+        when(singleLineDiagramService.getNadConfig(sourceNadConfigId))
+            .thenReturn(Map.of("id", sourceNadConfigId.toString(), "voltageLevelIds", List.of("vl1"), "filterUuid", filterId));
+
+        String exported = mockMvc.perform(get(getWorkspacesBasePath() + "/{workspaceId}", workspaceWithNadId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.panels[0].nadConfig.voltageLevelIds[0]").value("vl1"))
+            .andExpect(jsonPath("$.panels[0].nadConfig.filterUuid").value(filterId))
+            .andExpect(jsonPath("$.panels[1].nadConfig").doesNotExist())
+            .andReturn().getResponse().getContentAsString();
+
+        UUID newNadConfigId = UUID.randomUUID();
+        when(singleLineDiagramService.createNadConfig(any())).thenReturn(newNadConfigId);
+
+        // The source workspace still exists: nothing of it can be reused nor modified
+        String result = mockMvc.perform(post(getWorkspacesBasePath()).contentType(MediaType.APPLICATION_JSON).content(exported))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+
+        verify(singleLineDiagramService).createNadConfig(Map.of("voltageLevelIds", List.of("vl1"), "filterUuid", filterId));
+
+        UUID newWorkspaceId = objectMapper.readValue(result, UUID.class);
+        assertThat(newWorkspaceId).isNotEqualTo(workspaceWithNadId);
+        WorkspaceInfos newWorkspace = workspaceService.getWorkspace(newWorkspaceId);
+        assertThat(newWorkspace.name()).isEqualTo(WORKSPACE_WITH_NAD);
+        NADPanelInfos newNad = (NADPanelInfos) newWorkspace.panels().get(0);
+        SLDPanelInfos newSld = (SLDPanelInfos) newWorkspace.panels().get(1);
+        assertThat(newNad.getId()).isNotEqualTo(sourceNad.getId());
+        assertThat(newNad.getCurrentNadConfigUuid()).isEqualTo(newNadConfigId);
+        assertThat(newNad.getPosition()).isEqualTo(sourceNad.getPosition());
+        assertThat(newNad.getSize()).isEqualTo(sourceNad.getSize());
+        assertThat(newSld.getParentNadPanelId()).isEqualTo(newNad.getId());
+
+        NADPanelInfos unchangedNad = (NADPanelInfos) workspaceService.getWorkspace(workspaceWithNadId).panels().get(0);
+        assertThat(unchangedNad.getId()).isEqualTo(sourceNad.getId());
+        assertThat(unchangedNad.getCurrentNadConfigUuid()).isEqualTo(sourceNadConfigId);
+    }
+
+    @Test
+    void testExportThenImportWorkspaceWithoutNad() throws Exception {
+        String exported = mockMvc.perform(get(getWorkspacesBasePath() + "/{workspaceId}", workspaceWithPanelsId))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        String result = mockMvc.perform(post(getWorkspacesBasePath()).contentType(MediaType.APPLICATION_JSON).content(exported))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+
+        assertThat(workspaceService.getWorkspace(objectMapper.readValue(result, UUID.class)).panels()).hasSize(2);
+        verifyNoInteractions(singleLineDiagramService);
+    }
+
+    @Test
+    void testImportWorkspaceWithoutNadConfigContent() throws Exception {
+        String workspace = objectMapper.writeValueAsString(new WorkspaceInfos(null, "ws", List.of(createNadPanel("NAD", UUID.randomUUID()))));
+
+        mockMvc.perform(post(getWorkspacesBasePath()).contentType(MediaType.APPLICATION_JSON).content(workspace))
+            .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(singleLineDiagramService);
     }
 
     @Test
