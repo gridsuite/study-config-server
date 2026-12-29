@@ -266,6 +266,44 @@ class SpreadsheetConfigCollectionIntegrationTest {
 
         SpreadsheetConfigCollectionInfos defaultCollection = getSpreadsheetConfigCollection(defaultCollectionUuid);
         assertThat(defaultCollection.id()).isEqualTo(defaultCollectionUuid);
+
+        Map<SheetType, List<String>> regulationFormulas = Map.of(
+                SheetType.TWO_WINDINGS_TRANSFORMER, List.of("ratioTapChanger.voltageRegulation.mode",
+                        "ratioTapChanger.voltageRegulation.targetValue", "ratioTapChanger.voltageRegulation.targetDeadband",
+                        "ratioTapChanger.voltageRegulation.isRegulating",
+                        "ratioTapChanger.voltageRegulation.regulatingTerminalConnectableId"),
+                SheetType.THREE_WINDINGS_TRANSFORMER, List.of("ratioTapChanger1.voltageRegulation.mode",
+                        "ratioTapChanger1.voltageRegulation.targetValue", "ratioTapChanger2.voltageRegulation.isRegulating",
+                        "ratioTapChanger2.voltageRegulation.targetValue", "ratioTapChanger3.voltageRegulation.mode",
+                        "ratioTapChanger3.voltageRegulation.targetValue"),
+                SheetType.GENERATOR, List.of("voltageRegulation.isRegulating", "voltageRegulation.mode",
+                        "voltageRegulation.targetValue", "voltageRegulation.regulatingTerminalConnectableId",
+                        "localTargetV", "localTargetQ"),
+                SheetType.BATTERY, List.of("voltageRegulation.isRegulating", "voltageRegulation.mode",
+                        "voltageRegulation.targetValue", "voltageRegulation.regulatingTerminalConnectableId",
+                        "localTargetV", "localTargetQ"),
+                SheetType.SHUNT_COMPENSATOR, List.of("voltageRegulation.isRegulating", "voltageRegulation.mode",
+                        "voltageRegulation.targetValue", "localTargetV"),
+                SheetType.STATIC_VAR_COMPENSATOR, List.of("voltageRegulation.isRegulating", "voltageRegulation.mode",
+                        "voltageRegulation.targetValue", "voltageRegulation.slope", "localTargetV", "localTargetQ"),
+                SheetType.VSC_CONVERTER_STATION, List.of("voltageRegulation.isRegulating", "voltageRegulation.mode",
+                        "voltageRegulation.targetValue", "localTargetV", "localTargetQ")
+        );
+        regulationFormulas.forEach((sheetType, formulas) -> assertThat(defaultCollection.spreadsheetConfigs().stream()
+                .filter(config -> config.sheetType() == sheetType)
+                .findFirst().orElseThrow().columns())
+                .extracting(SpreadsheetColumnInfos::formula)
+                .containsAll(formulas));
+        assertThat(defaultCollection.spreadsheetConfigs().stream()
+                .flatMap(config -> config.columns().stream())
+                .map(SpreadsheetColumnInfos::formula))
+                .doesNotContain("voltageRegulatorOn", "targetV", "targetV1", "targetV2", "targetV3",
+                        "voltageSetpoint", "reactivePowerSetpoint", "ratioTapChanger.targetV",
+                        "ratioTapChanger.regulationMode", "ratioTapChanger.targetDeadband",
+                        "ratioTapChanger.regulationType", "ratioTapChanger.regulationSide",
+                        "ratioTapChanger.ratioRegulatingTerminal", "regulationType",
+                        "regulatingTerminalConnectableId", "isRegulatingRatio1", "isRegulatingRatio2",
+                        "isRegulatingRatio3");
     }
 
     @Test
