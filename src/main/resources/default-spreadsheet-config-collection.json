@@ -410,9 +410,9 @@
           "name": "Ratio regulation mode",
           "type": "ENUM",
           "precision": null,
-          "formula": "ratioTapChanger.regulationMode",
+          "formula": "ratioTapChanger.voltageRegulation.mode",
           "dependencies": null,
-          "id": "ratioTapChangerRegulationMode"
+          "id": "ratioTapChangerVoltageRegulationMode"
         },
         {
           "name": "Ratio low tap position",
@@ -439,44 +439,44 @@
           "id": "ratioTapChangerTapPosition"
         },
         {
-          "name": "Voltage set point (kV)",
+          "name": "Ratio regulation target (kV or Mvar)",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "ratioTapChanger.targetV",
+          "formula": "ratioTapChanger.voltageRegulation.targetValue",
           "dependencies": null,
-          "id": "ratioTapChangerTargetV"
+          "id": "ratioTapChangerVoltageRegulationTargetValue"
         },
         {
           "name": "Ratio deadband",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "ratioTapChanger.targetDeadband",
+          "formula": "ratioTapChanger.voltageRegulation.targetDeadband",
           "dependencies": null,
-          "id": "ratioTapChangerTargetDeadband"
+          "id": "ratioTapChangerVoltageRegulationTargetDeadband"
         },
         {
-          "name": "Ratio regulation",
-          "type": "ENUM",
+          "name": "Ratio regulating",
+          "type": "BOOLEAN",
           "precision": null,
-          "formula": "ratioTapChanger.regulationType",
+          "formula": "ratioTapChanger.voltageRegulation.isRegulating",
           "dependencies": null,
-          "id": "ratioTapChangerRegulationType"
+          "id": "ratioTapChangerVoltageRegulationIsRegulating"
         },
         {
-          "name": "Ratio regulated side",
-          "type": "ENUM",
+          "name": "Ratio regulated voltage level ID",
+          "type": "TEXT",
           "precision": null,
-          "formula": "ratioTapChanger.regulationSide",
+          "formula": "ratioTapChanger.voltageRegulation.regulatingTerminalVlId",
           "dependencies": null,
-          "id": "ratioTapChangerRegulationSide"
+          "id": "ratioTapChangerVoltageRegulationRegulatingTerminalVlId"
         },
         {
           "name": "Ratio regulated terminal",
           "type": "TEXT",
           "precision": null,
-          "formula": "ratioTapChanger.ratioRegulatingTerminal",
+          "formula": "ratioTapChanger.voltageRegulation.regulatingTerminalConnectableId",
           "dependencies": null,
-          "id": "ratioTapChangerRatioRegulatingTerminal"
+          "id": "ratioTapChangerVoltageRegulationRegulatingTerminalConnectableId"
         },
         {
           "name": "Phase regulation mode",
@@ -752,17 +752,25 @@
           "name": "Ratio regulating 1",
           "type": "BOOLEAN",
           "precision": null,
-          "formula": "isRegulatingRatio1",
+          "formula": "ratioTapChanger1.voltageRegulation.isRegulating",
           "dependencies": null,
-          "id": "isRegulatingRatio1"
+          "id": "ratioTapChanger1VoltageRegulationIsRegulating"
         },
         {
-          "name": "Voltage set point (kV) 1",
+          "name": "Ratio regulation mode 1",
+          "type": "ENUM",
+          "precision": null,
+          "formula": "ratioTapChanger1.voltageRegulation.mode",
+          "dependencies": null,
+          "id": "ratioTapChanger1VoltageRegulationMode"
+        },
+        {
+          "name": "Ratio regulation target (kV or Mvar) 1",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "targetV1",
+          "formula": "ratioTapChanger1.voltageRegulation.targetValue",
           "dependencies": null,
-          "id": "targetV1"
+          "id": "ratioTapChanger1VoltageRegulationTargetValue"
         },
         {
           "name": "Ratio tap 1",
@@ -784,17 +792,25 @@
           "name": "Ratio regulating 2",
           "type": "BOOLEAN",
           "precision": null,
-          "formula": "isRegulatingRatio2",
+          "formula": "ratioTapChanger2.voltageRegulation.isRegulating",
           "dependencies": null,
-          "id": "isRegulatingRatio2"
+          "id": "ratioTapChanger2VoltageRegulationIsRegulating"
         },
         {
-          "name": "Voltage set point (kV) 2",
+          "name": "Ratio regulation mode 2",
+          "type": "ENUM",
+          "precision": null,
+          "formula": "ratioTapChanger2.voltageRegulation.mode",
+          "dependencies": null,
+          "id": "ratioTapChanger2VoltageRegulationMode"
+        },
+        {
+          "name": "Ratio regulation target (kV or Mvar) 2",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "targetV2",
+          "formula": "ratioTapChanger2.voltageRegulation.targetValue",
           "dependencies": null,
-          "id": "targetV2"
+          "id": "ratioTapChanger2VoltageRegulationTargetValue"
         },
         {
           "name": "Ratio tap 2",
@@ -816,17 +832,25 @@
           "name": "Ratio regulating 3",
           "type": "BOOLEAN",
           "precision": null,
-          "formula": "isRegulatingRatio3",
+          "formula": "ratioTapChanger3.voltageRegulation.isRegulating",
           "dependencies": null,
-          "id": "isRegulatingRatio3"
+          "id": "ratioTapChanger3VoltageRegulationIsRegulating"
         },
         {
-          "name": "Voltage set point (kV) 3",
+          "name": "Ratio regulation mode 3",
+          "type": "ENUM",
+          "precision": null,
+          "formula": "ratioTapChanger3.voltageRegulation.mode",
+          "dependencies": null,
+          "id": "ratioTapChanger3VoltageRegulationMode"
+        },
+        {
+          "name": "Ratio regulation target (kV or Mvar) 3",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "targetV3",
+          "formula": "ratioTapChanger3.voltageRegulation.targetValue",
           "dependencies": null,
-          "id": "targetV3"
+          "id": "ratioTapChanger3VoltageRegulationTargetValue"
         },
         {
           "name": "Ratio tap 3",
@@ -1038,41 +1062,49 @@
           "name": "Voltage regulation",
           "type": "BOOLEAN",
           "precision": null,
-          "formula": "voltageRegulatorOn",
+          "formula": "voltageRegulation.isRegulating",
           "dependencies": null,
-          "id": "voltageRegulatorOn"
+          "id": "voltageRegulationIsRegulating"
         },
         {
-          "name": "Target V (kV)",
+          "name": "Regulation target (kV or Mvar)",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "targetV",
+          "formula": "voltageRegulation.targetValue",
           "dependencies": null,
-          "id": "targetV"
+          "id": "voltageRegulationTargetValue"
         },
         {
-          "name": "Target Q (Mvar)",
+          "name": "Local target V (kV)",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "targetQ",
+          "formula": "localTargetV",
           "dependencies": null,
-          "id": "targetQ"
+          "id": "localTargetV"
         },
         {
-          "name": "Regulation type",
+          "name": "Local target Q (Mvar)",
+          "type": "NUMBER",
+          "precision": 1,
+          "formula": "localTargetQ",
+          "dependencies": null,
+          "id": "localTargetQ"
+        },
+        {
+          "name": "Regulation mode",
           "type": "ENUM",
           "precision": null,
-          "formula": "regulationType",
+          "formula": "voltageRegulation.mode",
           "dependencies": null,
-          "id": "regulationType"
+          "id": "voltageRegulationMode"
         },
         {
           "name": "Regulated terminal",
           "type": "TEXT",
           "precision": null,
-          "formula": "regulatingTerminalConnectableId",
+          "formula": "voltageRegulation.regulatingTerminalConnectableId",
           "dependencies": null,
-          "id": "regulatingTerminalConnectableId"
+          "id": "voltageRegulationRegulatingTerminalConnectableId"
         },
         {
           "name": "Active power control",
@@ -1359,12 +1391,36 @@
           "id": "switchedOnSusceptance"
         },
         {
-          "name": "Target V (kV)",
+          "name": "Local target V (kV)",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "targetV",
+          "formula": "localTargetV",
           "dependencies": null,
-          "id": "targetV"
+          "id": "localTargetV"
+        },
+        {
+          "name": "Regulation mode",
+          "type": "ENUM",
+          "precision": null,
+          "formula": "voltageRegulation.mode",
+          "dependencies": null,
+          "id": "voltageRegulationMode"
+        },
+        {
+          "name": "Voltage regulation",
+          "type": "BOOLEAN",
+          "precision": null,
+          "formula": "voltageRegulation.isRegulating",
+          "dependencies": null,
+          "id": "voltageRegulationIsRegulating"
+        },
+        {
+          "name": "Regulation target (kV)",
+          "type": "NUMBER",
+          "precision": 1,
+          "formula": "voltageRegulation.targetValue",
+          "dependencies": null,
+          "id": "voltageRegulationTargetValue"
         }
       ]
     },
@@ -1437,20 +1493,52 @@
           "id": "q"
         },
         {
-          "name": "Voltage set point (kV)",
+          "name": "Local voltage set point (kV)",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "voltageSetpoint",
+          "formula": "localTargetV",
           "dependencies": null,
-          "id": "voltageSetpoint"
+          "id": "localTargetV"
         },
         {
-          "name": "Reactive power set point (Mvar)",
+          "name": "Local reactive power set point (Mvar)",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "reactivePowerSetpoint",
+          "formula": "localTargetQ",
           "dependencies": null,
-          "id": "reactivePowerSetpoint"
+          "id": "localTargetQ"
+        },
+        {
+          "name": "Regulation mode",
+          "type": "ENUM",
+          "precision": null,
+          "formula": "voltageRegulation.mode",
+          "dependencies": null,
+          "id": "voltageRegulationMode"
+        },
+        {
+          "name": "Voltage regulation",
+          "type": "BOOLEAN",
+          "precision": null,
+          "formula": "voltageRegulation.isRegulating",
+          "dependencies": null,
+          "id": "voltageRegulationIsRegulating"
+        },
+        {
+          "name": "Regulation target (kV or Mvar)",
+          "type": "NUMBER",
+          "precision": 1,
+          "formula": "voltageRegulation.targetValue",
+          "dependencies": null,
+          "id": "voltageRegulationTargetValue"
+        },
+        {
+          "name": "Regulation slope",
+          "type": "NUMBER",
+          "precision": 1,
+          "formula": "voltageRegulation.slope",
+          "dependencies": null,
+          "id": "voltageRegulationSlope"
         }
       ]
     },
@@ -1547,44 +1635,52 @@
           "id": "targetP"
         },
         {
-          "name": "Target Q (Mvar)",
+          "name": "Local target Q (Mvar)",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "targetQ",
+          "formula": "localTargetQ",
           "dependencies": null,
-          "id": "targetQ"
+          "id": "localTargetQ"
         },
         {
           "name": "Voltage regulation",
           "type": "BOOLEAN",
           "precision": null,
-          "formula": "voltageRegulatorOn",
+          "formula": "voltageRegulation.isRegulating",
           "dependencies": null,
-          "id": "voltageRegulatorOn"
+          "id": "voltageRegulationIsRegulating"
         },
         {
-          "name": "Target V (kV)",
+          "name": "Regulation target (kV or Mvar)",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "targetV",
+          "formula": "voltageRegulation.targetValue",
           "dependencies": null,
-          "id": "targetV"
+          "id": "voltageRegulationTargetValue"
         },
         {
-          "name": "Regulation type",
+          "name": "Local target V (kV)",
+          "type": "NUMBER",
+          "precision": 1,
+          "formula": "localTargetV",
+          "dependencies": null,
+          "id": "localTargetV"
+        },
+        {
+          "name": "Regulation mode",
           "type": "ENUM",
           "precision": null,
-          "formula": "regulationType",
+          "formula": "voltageRegulation.mode",
           "dependencies": null,
-          "id": "regulationType"
+          "id": "voltageRegulationMode"
         },
         {
           "name": "Regulated terminal",
           "type": "TEXT",
           "precision": null,
-          "formula": "regulatingTerminalConnectableId",
+          "formula": "voltageRegulation.regulatingTerminalConnectableId",
           "dependencies": null,
-          "id": "regulatingTerminalConnectableId"
+          "id": "voltageRegulationRegulatingTerminalConnectableId"
         },
         {
           "name": "Active power control",
@@ -1920,25 +2016,41 @@
           "name": "Voltage regulation",
           "type": "BOOLEAN",
           "precision": null,
-          "formula": "voltageRegulatorOn",
+          "formula": "voltageRegulation.isRegulating",
           "dependencies": null,
-          "id": "voltageRegulatorOn"
+          "id": "voltageRegulationIsRegulating"
         },
         {
-          "name": "Voltage set point (kV)",
+          "name": "Local voltage set point (kV)",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "voltageSetpoint",
+          "formula": "localTargetV",
           "dependencies": null,
-          "id": "voltageSetpoint"
+          "id": "localTargetV"
         },
         {
-          "name": "Reactive power set point (Mvar)",
+          "name": "Local reactive power set point (Mvar)",
           "type": "NUMBER",
           "precision": 1,
-          "formula": "reactivePowerSetpoint",
+          "formula": "localTargetQ",
           "dependencies": null,
-          "id": "reactivePowerSetpoint"
+          "id": "localTargetQ"
+        },
+        {
+          "name": "Regulation mode",
+          "type": "ENUM",
+          "precision": null,
+          "formula": "voltageRegulation.mode",
+          "dependencies": null,
+          "id": "voltageRegulationMode"
+        },
+        {
+          "name": "Regulation target (kV or Mvar)",
+          "type": "NUMBER",
+          "precision": 1,
+          "formula": "voltageRegulation.targetValue",
+          "dependencies": null,
+          "id": "voltageRegulationTargetValue"
         },
         {
           "name": "Loss factor",
