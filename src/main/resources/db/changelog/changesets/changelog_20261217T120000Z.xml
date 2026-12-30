@@ -1,0 +1,21 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext" xmlns:pro="http://www.liquibase.org/xml/ns/pro" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd http://www.liquibase.org/xml/ns/pro http://www.liquibase.org/xml/ns/pro/liquibase-pro-latest.xsd http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Drops what the NAD panels held, now in their NAD configs. It waits for migrate_nad_panels_to_nad_configs.sql, of the
+         deployment repository, to have moved it there: until then, it is skipped and tried again at the next start -->
+    <changeSet author="labidiayo" id="1797508800000-1">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="0">
+                SELECT COUNT(*) FROM nad_panel
+                WHERE current_nad_config_uuid IS NULL OR nad_config_uuid IS NOT NULL OR filter_uuid IS NOT NULL OR filter_name IS NOT NULL
+            </sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM nad_panel_voltage_level_to_omit</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM nad_panel_initial_voltage_levels</sqlCheck>
+        </preConditions>
+        <dropTable tableName="nad_panel_voltage_level_to_omit"/>
+        <dropTable tableName="nad_panel_initial_voltage_levels"/>
+        <dropColumn tableName="nad_panel" columnName="nad_config_uuid"/>
+        <dropColumn tableName="nad_panel" columnName="filter_uuid"/>
+        <dropColumn tableName="nad_panel" columnName="filter_name"/>
+        <addNotNullConstraint tableName="nad_panel" columnName="current_nad_config_uuid" columnDataType="UUID"/>
+    </changeSet>
+</databaseChangeLog>
